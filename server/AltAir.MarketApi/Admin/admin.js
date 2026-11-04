@@ -1,6 +1,8 @@
+const canManage = document.body.dataset.role === 'owner';
 const $ = (id) => document.getElementById(id);
 async function request(url, options = {}) {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000), cache: 'no-store' });
+  if (response.status === 401) location.replace('/admin/login');
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
@@ -14,8 +16,8 @@ async function overview() {
     $('market-config').textContent = `کلید: ${data.marketKeyPresent ? 'تنظیم شده' : 'تنظیم نشده'} · واحد: ${data.priceUnit || 'نامشخص'}`;
     state('maps-state', 'تست نشده');
     $('maps-result').textContent = `کلید نشان در سرور: ${data.neshanKeyPresent ? 'موجود' : 'تنظیم نشده'}. نقشهٔ گوگل وابسته به تنظیم افزونه است.`;
-    for (const [id, key] of [['poll','pollMinutes'],['stale','staleAfterMinutes'],['budget','maxRequestsPerMonth']]) { $(id).value = data.settings[key]; $(id).disabled = false; }
-    $('save').disabled = false;
+    for (const [id, key] of [['poll','pollMinutes'],['stale','staleAfterMinutes'],['budget','maxRequestsPerMonth']]) { $(id).value = data.settings[key]; $(id).disabled = !canManage; }
+    $('save').disabled = !canManage;
     $('notice').textContent = 'اطلاعات پیکربندی دریافت شد. سلامت سرور و وضعیت ثبت‌شدهٔ قیمت‌ها خودکار تازه می‌شوند؛ آب‌وهوا را دستی بررسی کنید.';
   } catch { $('notice').textContent = 'دریافت اطلاعات انجام نشد. اجرای سرور در حالت Development و آدرس محلی را بررسی کنید.'; }
   finally { $('refresh').disabled = false; }
@@ -85,8 +87,8 @@ $('settings-form').addEventListener('submit', async (event) => {
     const settings = { pollMinutes:Number($('poll').value), staleAfterMinutes:Number($('stale').value), maxRequestsPerMonth:Number($('budget').value) };
     await request('/admin/api/settings', {method:'POST', headers:{'Content-Type':'application/json','X-AltAir-Admin':'1'},body:JSON.stringify(settings)});
     $('save-result').textContent = 'ذخیره شد؛ سیاست جدید برای دریافت بعدی اعمال می‌شود.';
-  } catch { $('save-result').textContent = 'ذخیره نشد. مقادیر و دسترسی سرور به پوشهٔ داده‌ها را بررسی کنید.'; }
-  finally { $('save').disabled = false; }
+  } catch { $('save-result').textContent = 'نتیجهٔ ذخیره تأیید نشد؛ پیش از تکرار، وضعیت فعلی و سابقه را تازه‌سازی کنید.'; }
+  finally { $('save').disabled = !canManage; }
 });
 void overview();
 async function loadCompanion() {
@@ -97,7 +99,7 @@ async function loadCompanion() {
     $('puffy-motion').checked = settings.motionEnabled;
     $('puffy-drag').checked = settings.dragEnabled;
     $('puffy-range').value = settings.horizontalRange;
-    $('companion-fields').disabled = false;
+    $('companion-fields').disabled = !canManage;
     $('companion-result').textContent = settings.enabled ? 'پوفی فعال است.' : 'پوفی فعلاً از میزکار حذف شده است.';
   } catch { $('companion-result').textContent = 'خواندن تنظیمات انجام نشد؛ دوباره تلاش کنید.'; }
 }
@@ -110,7 +112,7 @@ $('companion-form').addEventListener('submit', async event => {
   try {
     await request('/admin/api/companion', { method:'POST', headers:{'Content-Type':'application/json','X-AltAir-Admin':'1'}, body:JSON.stringify(settings) });
     $('companion-result').textContent = 'ذخیره شد؛ در افزونه نیز اعمال می‌شود.';
-  } catch { $('companion-result').textContent = 'ذخیره نشد؛ دوباره تلاش کنید.'; }
-  finally { $('companion-fields').disabled = false; }
+  } catch { $('companion-result').textContent = 'نتیجهٔ ذخیره تأیید نشد؛ پیش از تکرار، وضعیت فعلی را تازه‌سازی کنید.'; }
+  finally { $('companion-fields').disabled = !canManage; }
 });
 void loadCompanion();

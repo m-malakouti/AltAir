@@ -16,7 +16,143 @@ public sealed class MarketDiagnosticsTests
         eur = new { value = "1100", timestamp = eurAt.ToUnixTimeSeconds() }
     });
     private static NavasanService Service(Handler handler, Clock clock, NavasanOptions? settings = null,
-        AdminSettingsStore? store = null) => new(new Factory(handler), Options.Create(settings ?? Settings()), clock, store);
+        AdminSettingsStore? store = null, MarketStateStore? stateStore = null) =>
+        new(new Factory(handler), Options.Create(settings ?? Settings()), clock, store, stateStore);
+
+    [Fact]
+    public async Task RestartPreservesCacheQuotaAndHistoryWithoutAnotherProviderCall()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "market.json");
+            var clock = new Clock(Now);
+            var handler = new Handler();
+            using (var first = Service(handler, clock, stateStore: new(path)))
+                await first.GetQuoteAsync(default);
+            using var restarted = Service(handler, clock, stateStore: new(path));
+            var quote = await restarted.GetQuoteAsync(default);
+            var status = await restarted.GetDiagnosticsAsync(default);
+            Assert.Equal(1, handler.Calls);
+            Assert.Equal(1, status.Budget.Used);
+            Assert.Equal(Now, quote.FetchedAt);
+            Assert.Equal(Now.AddMinutes(480), status.NextEligibleAt);
+            Assert.True(Assert.Single(status.RecentAttempts).Successful);
+            var saved = await File.ReadAllTextAsync(path);
+            Assert.DoesNotContain("private-test-key", saved);
+            Assert.DoesNotContain("api_key=", saved);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task RestartPreservesFailureCooldownAndMonthlyLimitThenResetsInUtc()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "market.json");
+            var clock = new Clock(new(2026, 10, 31, 23, 30, 0, TimeSpan.Zero));
+            var handler = new Handler { Failure = "network" };
+            var settings = Settings();
+            settings.MaxRequestsPerMonth = 1;
+            using (var first = Service(handler, clock, settings, stateStore: new(path)))
+                await Assert.ThrowsAsync<MarketUnavailableException>(() => first.GetQuoteAsync(default));
+            using (var restarted = Service(handler, clock, settings, stateStore: new(path)))
+            {
+                await Assert.ThrowsAsync<MarketUnavailableException>(() => restarted.GetQuoteAsync(default));
+                var status = await restarted.GetDiagnosticsAsync(default);
+                Assert.Equal(1, handler.Calls);
+                Assert.Equal("budget_exhausted", status.State);
+                Assert.Equal("network_error", status.LastFailure!.Code);
+                Assert.False(Assert.Single(status.RecentAttempts).Successful);
+                clock.Now = status.Budget.ResetsAt;
+            }
+            handler.Failure = null;
+            using var nextMonth = Service(handler, clock, settings, stateStore: new(path));
+            await nextMonth.GetQuoteAsync(default);
+            Assert.Equal(2, handler.Calls);
+            Assert.Equal(1, (await nextMonth.GetDiagnosticsAsync(default)).Budget.Used);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("invalid json")]
+    [InlineData("null")]
+    [InlineData("{\"Version\":2}")]
+    [InlineData("{\"Version\":1,\"Year\":2026,\"Month\":10,\"Attempts\":[]}")]
+    public async Task CorruptStateBlocksProviderWithoutOverwritingEvidence(string contents)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "market.json");
+            await File.WriteAllTextAsync(path, contents);
+            var handler = new Handler();
+            using var service = Service(handler, new(Now), stateStore: new(path));
+            Assert.Equal("storage_error", (await service.GetDiagnosticsAsync(default)).State);
+            await Assert.ThrowsAsync<MarketUnavailableException>(() => service.GetQuoteAsync(default));
+            Assert.Equal(0, handler.Calls);
+            Assert.Equal(contents, await File.ReadAllTextAsync(path));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task CannotContactProviderUntilQuotaReservationIsWritten()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "market.json");
+            // A directory at the temporary-file path makes the atomic write fail portably.
+            Directory.CreateDirectory(path + ".tmp");
+            var handler = new Handler();
+            using var service = Service(handler, new(Now), stateStore: new(path));
+            await Assert.ThrowsAsync<MarketUnavailableException>(() => service.GetQuoteAsync(default));
+            Assert.Equal(0, handler.Calls);
+            Assert.Equal("storage_error", (await service.GetDiagnosticsAsync(default)).State);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task CancelledRequestKeepsDurableReservationAndFailureHistory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "market.json");
+            using var cancellation = new CancellationTokenSource();
+            var handler = new Handler
+            {
+                OnRequest = () =>
+                {
+                    var reserved = JsonSerializer.Deserialize<MarketState>(File.ReadAllText(path))!;
+                    Assert.Equal(1, reserved.Calls);
+                    Assert.Equal(Now.AddMinutes(15), reserved.NextAttemptAt);
+                    cancellation.Cancel();
+                    throw new OperationCanceledException(cancellation.Token);
+                }
+            };
+            using (var first = Service(handler, new(Now), stateStore: new(path)))
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.GetQuoteAsync(cancellation.Token));
+            using var restarted = Service(handler, new(Now), stateStore: new(path));
+            var status = await restarted.GetDiagnosticsAsync(default);
+            Assert.Equal(1, status.Budget.Used);
+            Assert.Equal("request_cancelled", Assert.Single(status.RecentAttempts).ErrorCode);
+            Assert.Equal(Now.AddMinutes(15), status.NextEligibleAt);
+            await Assert.ThrowsAsync<MarketUnavailableException>(() => restarted.GetQuoteAsync(default));
+            Assert.Equal(1, handler.Calls);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
 
     [Fact]
     public async Task ReadingStatusDoesNotFetchOrConsumeQuota()
@@ -191,9 +327,11 @@ public sealed class MarketDiagnosticsTests
         public string Body { get; set; } = Payload(Now, Now);
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public string? Failure { get; set; }
+        public Action? OnRequest { get; set; }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Calls++;
+            OnRequest?.Invoke();
             if (Failure == "network") throw new HttpRequestException("https://provider/?api_key=private-test-key");
             if (Failure == "timeout") throw new TaskCanceledException("private-test-key");
             return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Failure == "json" ? "not json" : Body) });

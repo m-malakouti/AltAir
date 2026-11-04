@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui/Icon';
 import { Notice } from './ui/Notice';
-import { readCastbox, updateCastbox } from '@/features/podcasts/castbox-store';
+import { readCastbox, updateCastbox, watchCastbox } from '@/features/podcasts/castbox-store';
 import {
   castboxPage,
   castboxPlayer,
@@ -14,6 +14,7 @@ export function CastboxCard() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [link, setLink] = useState('');
@@ -23,18 +24,28 @@ export function CastboxCard() {
   const playing = library.items.find((item) => item.id === active);
   useEffect(() => {
     let alive = true;
-    void readCastbox()
-      .then((saved) => {
-        if (alive) {
+    let revision = 0;
+    const load = async () => {
+      const current = ++revision;
+      try {
+        const saved = await readCastbox();
+        if (alive && current === revision) {
           setLibrary(saved);
           setReady(true);
+          setLoadError('');
+          // Updates in another view must not start playback or interrupt an existing player.
+          setActive((id) => (saved.items.some((item) => item.id === id) ? id : null));
         }
-      })
-      .catch(() => {
-        if (alive) setError('خواندن کتابخانه انجام نشد؛ صفحه را تازه کن.');
-      });
+      } catch {
+        if (alive && current === revision)
+          setLoadError('خواندن کتابخانه انجام نشد؛ صفحه را تازه کن.');
+      }
+    };
+    const stop = watchCastbox(() => void load());
+    void load();
     return () => {
       alive = false;
+      stop();
     };
   }, []);
   async function save() {
@@ -85,7 +96,7 @@ export function CastboxCard() {
           <Icon name={adding ? 'close' : 'plus'} />
         </button>
       </div>
-      {!ready && !error && <p className="helper-text">خواندن کتابخانه…</p>}
+      {!ready && !loadError && <p className="helper-text">خواندن کتابخانه…</p>}
       {ready && !library.items.length && !adding && (
         <div className="castbox-empty">
           <span aria-hidden="true">◉</span>
@@ -221,6 +232,7 @@ export function CastboxCard() {
         </div>
       )}
       {error && <Notice>{error}</Notice>}
+      {loadError && <Notice>{loadError}</Notice>}
       <details className="castbox-settings">
         <summary className="icon-button" aria-label="راهنمای شنیدن" title="راهنمای شنیدن">
           <Icon name="info" />

@@ -13,7 +13,7 @@ import {
   type CommuteDirection,
   type CommutePlaces,
 } from '../commute-model';
-import { GoogleMap } from './GoogleMap';
+import { GoogleMap, googleMapConfigured } from './GoogleMap';
 
 export function CommuteCard({ active }: { active: boolean }) {
   const [places, setPlaces] = useState<CommutePlaces | null>(null);
@@ -195,12 +195,14 @@ export function CommuteCard({ active }: { active: boolean }) {
               </div>
               <div className="commute-actions">
                 <span>مسیر و زمان سفر در نقشهٔ گوگل نمایش داده می‌شود.</span>
-                <ActionButton
-                  icon="refresh"
-                  label="بارگذاری دوبارهٔ نقشه"
-                  variant="secondary"
-                  onClick={() => setRevision((value) => value + 1)}
-                />
+                {googleMapConfigured && (
+                  <ActionButton
+                    icon="refresh"
+                    label="بارگذاری دوبارهٔ نقشه"
+                    variant="secondary"
+                    onClick={() => setRevision((value) => value + 1)}
+                  />
+                )}
               </div>
             </>
           )}

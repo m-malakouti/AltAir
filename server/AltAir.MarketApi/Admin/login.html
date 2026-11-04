@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AltAir · ورود مدیر</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/login.js" defer></script>
+</head>
+<body class="login-page">
+<main class="login-card">
+  <span class="eyebrow">ALTAIR / CONTROL ROOM</span>
+  <h1>ورود به مدیریت</h1>
+  <p>با حساب مدیر وارد شوید. دسترسی این پنل از همین کامپیوتر است.</p>
+  <form id="login-form">
+    <label for="username">نام کاربری</label>
+    <input id="username" name="username" autocomplete="username" required maxlength="64" dir="ltr" disabled>
+    <label for="password">رمز عبور</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" disabled>
+    <button id="login-submit" type="submit" disabled>ورود</button>
+  </form>
+  <p id="login-status" role="status" aria-live="polite">در حال بررسی دسترسی…</p>
+  <section id="admin-setup" hidden>
+    <h2>ساخت نخستین حساب</h2>
+    <p>در پوشهٔ پروژه، دستور زیر را در ترمینال اجرا کنید. رمز عبور را خودتان وارد می‌کنید؛ هنگام تایپ نمایش داده نمی‌شود.</p>
+    <pre dir="ltr"><code>dotnet run --project server/AltAir.MarketApi -- --configure-admin admin owner</code></pre>
+    <p>سپس این صفحه را تازه‌سازی کنید.</p>
+  </section>
+</main>
+</body>
+</html>

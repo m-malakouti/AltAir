@@ -4978,6 +4978,22 @@ summary.icon-button::-webkit-details-marker {
   font-size: 10px;
   color: var(--color-muted);
 }
+.commute-map-external {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+.commute-map-external a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.commute-map-external small {
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
 .commute-map-live {
   position: relative;
   height: 250px;

@@ -1,5 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 
 namespace AltAir.MarketApi;
 
@@ -18,6 +20,7 @@ public static class AdminEndpoints
     {
         var routes = app.MapGroup("/admin");
         routes.MapAdAdmin();
+        routes.MapAdminSessions();
         routes.AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;
@@ -26,11 +29,34 @@ public static class AdminEndpoints
             http.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
             if (!Allowed(app.Environment.IsDevelopment(), http)) return Results.NotFound();
             if (http.Request.Method != "GET" && http.Request.Headers["X-AltAir-Admin"] != "1") return Results.StatusCode(403);
-            try { return await next(context); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            try
+            {
+                var path = http.Request.Path.Value ?? "";
+                if (!AdminAuthentication.PublicPath(path))
+                {
+                    var session = await http.AuthenticateAsync(AdminAuthentication.Scheme);
+                    if (!session.Succeeded)
+                        return path is "/admin" or "/admin/" ? Results.Redirect("/admin/login") :
+                            Results.Json(new { code = "admin_login_required" }, statusCode: 401);
+                    http.User = session.Principal;
+                    if (!AdminAuthentication.Permitted(http.User.FindFirstValue(ClaimTypes.Role), http.Request.Method, path))
+                        return Results.Json(new { code = "admin_forbidden" }, statusCode: 403);
+                }
+                var change = http.Request.Method == "POST" ? path switch {
+                    "/admin/api/settings" => "settings.update", "/admin/api/companion" => "companion.update",
+                    "/admin/api/ads" => "ads.catalog.update", "/admin/api/ads/upload" => "ads.media.upload",
+                    "/admin/api/market/probe" => "market.probe", _ => null
+                } : null;
+                if (change is null) return await next(context);
+                var maintenance = http.RequestServices.GetRequiredService<AdminMaintenance>();
+                return await maintenance.RunAsync(http.User.Identity!.Name!, http.User.FindFirstValue(ClaimTypes.Role)!,
+                    change, change != "market.probe", () => next(context).AsTask(),
+                    result => result is not IStatusCodeHttpResult status || status.StatusCode is null or < 400, http.RequestAborted);
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
             { return Results.Json(new { code = "admin_storage_unavailable" }, statusCode: 503); }
         });
-        foreach (var (route, file, mime) in new[] { ("/", "index.html", "text/html"), ("/admin.js", "admin.js", "text/javascript"), ("/market.js", "market.js", "text/javascript"), ("/ads.js", "ads.js", "text/javascript"), ("/admin.css", "admin.css", "text/css") })
+        foreach (var (route, file, mime) in new[] { ("/", "index.html", "text/html"), ("/login", "login.html", "text/html"), ("/login.js", "login.js", "text/javascript"), ("/session.js", "session.js", "text/javascript"), ("/admin.js", "admin.js", "text/javascript"), ("/market.js", "market.js", "text/javascript"), ("/ads.js", "ads.js", "text/javascript"), ("/maintenance.js", "maintenance.js", "text/javascript"), ("/admin.css", "admin.css", "text/css") })
             routes.MapGet(route, () => Results.File(Path.Combine(app.Environment.ContentRootPath, "Admin", file), mime));
         routes.MapGet("/fonts/Vazirmatn-Variable.woff2", () => Results.File(
             Path.Combine(AppContext.BaseDirectory, "Admin", "fonts", "Vazirmatn-Variable.woff2"), "font/woff2"));
@@ -53,6 +79,14 @@ public static class AdminEndpoints
             return Results.Ok(new { saved = true, settings });
         }).RequireRateLimiting("auth");
         routes.MapGet("/api/users", (AuthService auth) => Results.Ok(auth.AdminUsers()));
+        routes.MapGet("/api/history", async (AdminMaintenance maintenance, CancellationToken token) =>
+            Results.Ok(new { events = (await maintenance.History.ReadAsync(token)).Reverse().DistinctBy(e => e.OperationId).Take(100) }));
+        routes.MapGet("/api/backups", async (AdminMaintenance maintenance, CancellationToken token) =>
+            Results.Ok(new { backups = await maintenance.Backups.ListAsync(token) }));
+        routes.MapPost("/api/backups", async (AdminMaintenance maintenance, HttpContext http) =>
+            Results.Ok(await maintenance.RunAsync(http.User.Identity!.Name!, http.User.FindFirstValue(ClaimTypes.Role)!,
+                "backup.create", false, () => maintenance.Backups.CreateAsync("manual", http.RequestAborted), token: http.RequestAborted)))
+            .RequireRateLimiting("auth");
         routes.MapGet("/api/market/status", async (NavasanService service, CancellationToken token) =>
             Results.Ok(await service.GetDiagnosticsAsync(token, localDevelopment: true)));
         routes.MapPost("/api/market/probe", async (NavasanService service, CancellationToken token) =>

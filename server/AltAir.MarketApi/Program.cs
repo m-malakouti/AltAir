@@ -3,7 +3,38 @@ using Microsoft.AspNetCore.RateLimiting;
 using AltAir.MarketApi;
 using System.Threading.RateLimiting;
 
-var builder = WebApplication.CreateBuilder(args);
+var setupAdmin = args.Length > 0 && args[0] == "--configure-admin";
+var restoreBackup = args.Length > 0 && args[0] == "--restore-backup";
+var builder = WebApplication.CreateBuilder(setupAdmin || restoreBackup ? [] : args);
+var dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+var maintenance = new AdminMaintenance(dataDirectory, TimeProvider.System);
+var adminAccounts = new AdminAccounts(Path.Combine(dataDirectory, "admin-accounts.json"), maintenance);
+if (restoreBackup)
+{
+    try
+    {
+        if (args.Length != 3) throw new ArgumentException("Usage: --restore-backup <archive.zip> <new-destination-folder>");
+        await AdminBackups.RestoreAsync(args[1], args[2]);
+        Console.WriteLine("Backup verified and restored to the new folder. Current server data was not changed.");
+    }
+    catch (Exception error) when (error is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
+    { Console.Error.WriteLine("Restore failed. Verify the archive, destination and local key access. Current data was not changed."); Environment.ExitCode = 1; }
+    return;
+}
+if (setupAdmin)
+{
+    try
+    {
+        if (args.Length != 3) throw new ArgumentException("Usage: --configure-admin <username> <owner|ads|support>");
+        await AdminSetup.RunAsync(adminAccounts, args[1], args[2]);
+    }
+    catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
+    { Console.Error.WriteLine(error is ArgumentException or InvalidOperationException ? error.Message : "Admin account storage is unavailable."); Environment.ExitCode = 1; }
+    return;
+}
+builder.Services.AddAdminAuthentication(adminAccounts);
+builder.Services.AddSingleton(maintenance);
+if (builder.Environment.IsDevelopment()) builder.Services.AddHostedService<AdminBackupWorker>();
 builder.Services.Configure<NavasanOptions>(builder.Configuration.GetSection("Navasan"));
 builder.Services.Configure<NeshanOptions>(builder.Configuration.GetSection("Neshan"));
 builder.Services.AddSingleton<CommuteService>();
@@ -22,6 +53,7 @@ builder.Services.AddHttpClient("navasan", client => client.Timeout = TimeSpan.Fr
 // Navasan authenticates in its URL. Never log provider request URLs.
 builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.None);
 builder.Services.AddSingleton<NavasanService>();
+builder.Services.AddSingleton(new MarketStateStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "market-state.json")));
 builder.Services.AddSingleton(new AdminSettingsStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "admin-settings.json")));
 builder.Services.AddSingleton(new CompanionSettingsStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "companion-settings.json")));
 builder.Services.AddMemoryCache();

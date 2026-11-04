@@ -8,7 +8,7 @@
     unavailable: ['آخرین دریافت ناموفق', 'error'],
     not_checked: ['هنوز دریافت نشده', ''],
     unconfigured: ['نیازمند تنظیم سرویس', 'error'],
-    storage_error: ['خطا در خواندن تنظیمات', 'error'],
+    storage_error: ['خطا در ذخیره‌سازی وضعیت یا تنظیمات', 'error'],
     budget_exhausted: ['سهمیهٔ محلی تمام شده', 'warning'],
   };
   const errors = {

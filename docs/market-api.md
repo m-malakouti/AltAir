@@ -120,8 +120,9 @@ two hours), so a cached rate can correctly become stale before the next fetch.
 ## Deployment limits
 
 This is a single-process preparation, not a production commercial backend.
-The quote cache and quota counter are in memory and reset on restart. Before
-release, persist the monthly quota/cached snapshot and verify provider HTTPS,
+The quote cache, monthly quota and recent diagnostics survive restarts in
+`App_Data/market-state.json`, owned by one server process. Before
+release, verify provider HTTPS,
 actual unit, licensed redistribution, hosting, CORS origins, and update cadence.
 The API is public read-only, has a global request limiter, and logs no provider
 URLs containing keys. Production CORS origins must be configured explicitly.
@@ -169,8 +170,8 @@ https://www.navasan.net/en/api/webserviceguide/. Only the allowlisted currencies
 are returned by the proxy. One invalid optional currency is omitted, not replaced
 with a fake rate. All selections share the same provider request, cache, retry
 cooldown, and monthly budget. Selecting more currencies does not add provider
-requests. The current budget counter and cache are in memory and reset when the
-service restarts; persistent accounting is required before production scaling.
+requests. The budget counter and cache persist across restarts on one server;
+distributed accounting is required before production scaling.
 
 Validation on 2026-10-12: 125 frontend tests and 15 backend tests passed, production
 extension build passed, and the local authenticated proxy returned all nine

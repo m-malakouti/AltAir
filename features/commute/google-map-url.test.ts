@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleMapUrl } from './google-map-url';
+import { googleDirectionsUrl, googleMapUrl } from './google-map-url';
 
 describe('Google Maps embed URLs', () => {
   it('does not request a map without a key', () => {
@@ -18,5 +18,22 @@ describe('Google Maps embed URLs', () => {
     expect(url.searchParams.get('origin')).toBe(endpoints.origin);
     expect(url.searchParams.get('destination')).toBe(endpoints.destination);
     expect(url.searchParams.getAll('mode')).toEqual(['driving']);
+  });
+});
+
+describe('Google Maps directions without an API key', () => {
+  it('preserves Persian addresses and does not turn their content into query parameters', () => {
+    const endpoints = {
+      origin: 'تهران، میدان آزادی &key=private',
+      destination: 'تهران، میدان ونک?travelmode=walking',
+    };
+    const url = new URL(googleDirectionsUrl(endpoints));
+    expect(url.origin).toBe('https://www.google.com');
+    expect(url.pathname).toBe('/maps/dir/');
+    expect(url.searchParams.get('api')).toBe('1');
+    expect(url.searchParams.get('origin')).toBe(endpoints.origin);
+    expect(url.searchParams.get('destination')).toBe(endpoints.destination);
+    expect(url.searchParams.getAll('travelmode')).toEqual(['driving']);
+    expect(url.searchParams.has('key')).toBe(false);
   });
 });

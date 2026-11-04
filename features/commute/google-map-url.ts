@@ -17,3 +17,12 @@ export function googleMapUrl(
   }
   return url.href;
 }
+
+export function googleDirectionsUrl(endpoints: { origin: string; destination: string }): string {
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('origin', endpoints.origin);
+  url.searchParams.set('destination', endpoints.destination);
+  url.searchParams.set('travelmode', 'driving');
+  return url.href;
+}

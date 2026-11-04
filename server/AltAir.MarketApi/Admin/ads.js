@@ -13,7 +13,7 @@
       headers: body === undefined ? {} : { 'Content-Type': 'application/json', 'X-AltAir-Admin': '1' },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
-    if (!response.ok) throw new Error(response.status === 409 ? 'فهرست در پنجره‌ای دیگر تغییر کرده؛ کمپین‌ها را تازه‌سازی و دوباره ویرایش کنید.' : 'عملیات انجام نشد؛ فایل، ورودی‌ها و اتصال سرور را بررسی کنید.');
+    if (!response.ok) throw new Error(response.status === 409 ? 'فهرست در پنجره‌ای دیگر تغییر کرده؛ کمپین‌ها را تازه‌سازی و دوباره ویرایش کنید.' : 'نتیجهٔ عملیات تأیید نشد؛ پیش از تکرار، فهرست و سابقه را تازه‌سازی کنید.');
     return response.json();
   }
   function button(text, action) {
