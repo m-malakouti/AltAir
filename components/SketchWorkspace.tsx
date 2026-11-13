@@ -19,6 +19,7 @@ import { LiveScores } from './LiveScores';
 import { CastboxCard } from './CastboxCard';
 import { AmbientView } from './AmbientView';
 import { WorkspaceCardPicker } from './WorkspaceCardPicker';
+import './workspace-refresh.css';
 
 function Slot({ area, title, children }: { area: string; title: string; children: ReactNode }) {
   return (

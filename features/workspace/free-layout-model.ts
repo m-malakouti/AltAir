@@ -122,7 +122,7 @@ export function defaultCardBoxes(
   surface: BoardSurface,
 ): Partial<Record<FreeCardId, CardBox>> {
   const boxes: Partial<Record<FreeCardId, CardBox>> = {};
-  const gap = 32;
+  const gap = 16;
   const height = (id: FreeCardId) => heights[id] ?? (id === 'currencies' ? 380 : 160);
   const stack = (ids: FreeCardId[], x: number, y: number, w: number) => {
     for (const id of ids) {

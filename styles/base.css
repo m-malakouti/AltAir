@@ -5154,9 +5154,49 @@ summary.icon-button::-webkit-details-marker {
 }
 .altair-persian-calendar .rmdp-calendar {
   padding: 4px;
+  width: 280px;
+  max-width: 100%;
 }
 .altair-persian-calendar .rmdp-header {
-  margin-bottom: 12px;
+  height: 36px;
+  margin: 0 0 8px;
+  padding: 0;
+  align-items: center;
+}
+.auth-dialog .altair-persian-calendar .rmdp-arrow-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  margin: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+}
+.altair-persian-calendar .rmdp-arrow-container .rmdp-arrow {
+  margin: 0;
+}
+.altair-persian-calendar .rmdp-arrow-container.rmdp-left .rmdp-arrow {
+  margin-left: 3px;
+}
+.altair-persian-calendar .rmdp-arrow-container.rmdp-right .rmdp-arrow {
+  margin-right: 3px;
+}
+.altair-persian-calendar .rmdp-day-picker {
+  padding: 4px;
+}
+.altair-persian-calendar .rmdp-ym {
+  min-height: 44px;
+  height: 44px;
+  align-items: center;
+}
+.altair-persian-calendar .rmdp-ym .rmdp-day {
+  height: 36px;
+  margin: 0 3px;
 }
 .altair-persian-calendar .rmdp-header-values,
 .altair-persian-calendar .rmdp-day,
@@ -5182,7 +5222,7 @@ summary.icon-button::-webkit-details-marker {
 }
 .altair-persian-calendar .rmdp-day.rmdp-selected span:not(.highlight) {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-surface-solid);
   box-shadow: 0 3px 10px rgb(0 0 0 / 15%);
 }
 .altair-persian-calendar .rmdp-day.rmdp-today span {

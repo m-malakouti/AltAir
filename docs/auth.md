@@ -48,6 +48,14 @@ and [Chrome session storage](https://developer.chrome.com/docs/extensions/refere
 
 ## Google sign-in (Chrome extension)
 
+The account dialog now offers Google as its only sign-in method. Phone entry,
+OTP verification, mobile-session restoration and mobile heartbeat calls have
+been removed from AccountCard. Existing mobile records are not deleted; the
+legacy backend endpoints remain available for compatibility. Google profile
+completion and card personalization still follow successful sign-in.
+The dialog includes pending/error states and an option to continue without
+signing in. A configured WXT_GOOGLE_OAUTH_CLIENT_ID is required for live login.
+
 The account dialog includes a Continue with Google button, verified name/email,
 and sign-out. This is Google identity sign-in for the extension; it does not yet
 create or link a persistent backend account, grant access to backend APIs, or sync

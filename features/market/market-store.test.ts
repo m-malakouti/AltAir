@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DollarQuote } from './dollar-quote';
 const dependencies = vi.hoisted(() => ({
@@ -28,6 +29,28 @@ describe('market state', () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  it('refreshes visible subscribed cards and stops after the last subscriber leaves', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const store = await import('./market-store');
+    const unsubscribe = store.subscribeMarket(() => {});
+    await store.refreshMarket();
+    expect(dependencies.fetchDollarQuote).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(dependencies.fetchDollarQuote).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(dependencies.fetchDollarQuote).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await store.refreshMarket();
+    expect(dependencies.fetchDollarQuote).toHaveBeenCalledTimes(3);
+    unsubscribe();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(dependencies.fetchDollarQuote).toHaveBeenCalledTimes(3);
   });
   it('makes no request when no endpoint is configured', async () => {
     vi.stubEnv('WXT_MARKET_API_URL', '');

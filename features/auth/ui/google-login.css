@@ -1,0 +1,194 @@
+.auth-dialog.google-login-dialog {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid #ffffff26;
+  border-radius: 30px;
+  color: #edf4ff;
+  background: radial-gradient(ellipse at 50% 10%, #284b6666, transparent 55%), #111e30;
+  box-shadow: 0 32px 100px #0008;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.google-login-dialog::backdrop {
+  background: #060e1bc4;
+  backdrop-filter: blur(12px);
+}
+.google-login-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.google-login-brand {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+.google-login-brand > span {
+  color: #8edbd8;
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.google-login-header .icon-button {
+  color: #bbcadd;
+}
+.google-login-content {
+  text-align: center;
+}
+.google-login-art {
+  position: relative;
+  width: 168px;
+  height: 144px;
+  margin: 8px auto 0;
+  display: grid;
+  place-items: center;
+}
+.google-login-orbit {
+  position: absolute;
+  width: 136px;
+  height: 104px;
+  border: 1px solid #8edbd83b;
+  border-radius: 50%;
+  transform: rotate(-32deg);
+}
+.google-login-orbit--inner {
+  width: 94px;
+  height: 128px;
+  transform: rotate(-32deg);
+  border-color: #9eaff32e;
+}
+.google-login-star {
+  color: #a7eee5;
+  font-size: 76px;
+  text-shadow: 0 0 40px #62dad955;
+}
+.google-login-spark {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  color: #c7c4ff;
+  font-size: 24px;
+}
+.google-login-dot {
+  position: absolute;
+  left: 22px;
+  bottom: 23px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a7eee5;
+  box-shadow: 0 0 16px #a7eee5;
+}
+.google-login-eyebrow {
+  color: #a7c0d7;
+  font-size: 12px;
+}
+.google-login-dialog .google-login-content h2 {
+  font-size: clamp(28px, 6vw, 38px);
+  line-height: 1.65;
+  margin: 12px 0;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.google-login-content h2 span {
+  color: #a7eee5;
+}
+.google-login-description {
+  color: #b9c9dc;
+  font-size: 14px;
+  line-height: 2;
+  max-width: 330px;
+  margin: 0 auto;
+}
+.google-login-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #c2cede;
+  margin: 20px 0 24px;
+}
+.google-login-benefits i {
+  color: #77c8c3;
+}
+.google-login-dialog .google-login-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 20px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    box-shadow 160ms,
+    background 160ms;
+}
+.google-login-cta svg {
+  flex-shrink: 0;
+}
+.google-login-dialog .google-login-cta:hover:not(:disabled) {
+  background: #f1f5fa;
+  box-shadow: 0 6px 24px #0003;
+}
+.google-login-dialog button:focus-visible {
+  outline: 3px solid #9be4df;
+  outline-offset: 4px;
+}
+.google-login-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.google-login-privacy {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #9daec3;
+  margin: 18px 0 12px;
+}
+.google-login-dialog .google-login-later {
+  border: 0;
+  background: transparent;
+  color: #c3d1e2;
+  font-size: 12px;
+  padding: 10px;
+  cursor: pointer;
+}
+.google-login-notice {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 16px 0 0;
+}
+.google-login-account {
+  padding-top: 16px;
+}
+.google-login-account h2 {
+  margin-bottom: 20px;
+}
+.google-login-account > .google-login-signout {
+  margin-top: 24px;
+}
+.auth-dialog.google-login-dialog--account {
+  width: min(580px, calc(100vw - 24px));
+}
+@media (max-width: 400px) {
+  .auth-dialog.google-login-dialog {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .google-login-benefits {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .google-login-dialog .google-login-cta {
+    transition: none;
+  }
+}

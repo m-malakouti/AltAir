@@ -165,3 +165,28 @@ it('preserves the previous position on storage failure and uses separate layouts
   expect(layout.views.compact.clock).toBeDefined();
   expect(layout.views.wide.clock).toBeDefined();
 });
+
+it('keeps section switches reachable, synchronizes collapse and preserves drafts', async () => {
+  const first = await mount();
+  const second = await mount();
+  const input = first.querySelector<HTMLInputElement>('input[aria-label="پیش‌نویس"]')!;
+  input.value = 'یادداشت ناتمام';
+  const toggle = first.querySelector<HTMLButtonElement>(
+    '[role="switch"][aria-label="نمایش ساعت"]',
+  )!;
+  await run(() => toggle.click());
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  expect(frame(first).querySelector<HTMLElement>('.workspace-section-body')?.hidden).toBe(true);
+  expect(frame(second).querySelector<HTMLElement>('.workspace-section-body')?.hidden).toBe(true);
+  expect(toggle.closest('[hidden]')).toBeNull();
+  await run(() => toggle.click());
+  expect(frame(first).querySelector<HTMLElement>('.workspace-section-body')?.hidden).toBe(false);
+  expect(input.value).toBe('یادداشت ناتمام');
+});
+it('keeps section content visible when saving its visibility fails', async () => {
+  const host = await mount();
+  state.fail = true;
+  await run(() => host.querySelector<HTMLButtonElement>('[role="switch"]')!.click());
+  expect(host.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+  expect(host.textContent).toContain('تغییر ذخیره نشد');
+});

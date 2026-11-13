@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { Icon } from './ui/Icon';
+import { WorkspaceSection } from './WorkspaceSection';
 import { useFreeLayout } from '@/features/workspace/use-free-layout';
 import { saveFreeCard, resetFreeLayout } from '@/features/workspace/free-layout-store';
 import {
@@ -317,7 +318,18 @@ export function FreeCardBoard({
                 }}
                 className="free-card-content"
               >
-                {card.content}
+                {card.id.endsWith('Ads') ? (
+                  card.content
+                ) : (
+                  <WorkspaceSection
+                    id={card.id}
+                    title={card.title}
+                    surface={surface}
+                    bypass={quiet || ambient}
+                  >
+                    {card.content}
+                  </WorkspaceSection>
+                )}
               </div>
             </section>
           );

@@ -20,6 +20,11 @@ const listeners = new Set<() => void>();
 let started = false;
 let pending: Promise<void> | null = null;
 let cacheLoaded = false;
+let refreshTimer: ReturnType<typeof setInterval> | null = null;
+
+function refreshVisibleMarket() {
+  if (document.visibilityState === 'visible') void refreshMarket();
+}
 
 function publish(state: MarketSnapshot) {
   snapshot = state;
@@ -74,11 +79,25 @@ export function refreshMarket(): Promise<void> {
 }
 export function subscribeMarket(listener: () => void): () => void {
   listeners.add(listener);
+  if (listeners.size === 1 && endpoint) {
+    refreshTimer = setInterval(refreshVisibleMarket, 60_000);
+    document.addEventListener('visibilitychange', refreshVisibleMarket);
+    window.addEventListener('online', refreshVisibleMarket);
+    if (started) refreshVisibleMarket();
+  }
   if (!started) {
     started = true;
     void refreshMarket();
   }
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      if (refreshTimer !== null) clearInterval(refreshTimer);
+      refreshTimer = null;
+      document.removeEventListener('visibilitychange', refreshVisibleMarket);
+      window.removeEventListener('online', refreshVisibleMarket);
+    }
+  };
 }
 export function getMarketSnapshot(): MarketSnapshot {
   return snapshot;
