@@ -30,7 +30,13 @@ export default defineConfig({
       host_permissions: [
         ...CONNECTIVITY_ORIGINS.map((origin) => `${origin}/*`),
         'https://site.api.espn.com/*',
-        ...(googleClientId ? ['https://openidconnect.googleapis.com/*'] : []),
+        ...(googleClientId
+          ? [
+              'https://openidconnect.googleapis.com/*',
+              'https://www.googleapis.com/*',
+              'https://tasks.googleapis.com/*',
+            ]
+          : []),
         ...(endpoint ? [`${endpoint.protocol}//${endpoint.host}/*`] : []),
       ],
     };

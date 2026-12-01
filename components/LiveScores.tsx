@@ -110,13 +110,6 @@ export function LiveScores({ active = true }: { active?: boolean }) {
       <div className="scores-toolbar">
         <div className="scores-heading">
           <span className="scores-featured-heading">بازی‌های مهم اروپا</span>
-          <span className="score-day">
-            {new Intl.DateTimeFormat('fa-IR', {
-              month: 'long',
-              day: 'numeric',
-              timeZone: 'UTC',
-            }).format(new Date(`${day}T12:00:00Z`))}
-          </span>
         </div>
         <div className="scores-actions" role="group" aria-label="کنترل نتایج">
           <button

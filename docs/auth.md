@@ -114,3 +114,42 @@ Details are stored only in browser.storage.local, under a key containing the sta
 Google subject (`sub`), not the email address. Sign-out preserves those details for
 the next sign-in of the same account. They are not uploaded, synced between devices,
 or registered in the backend. Removing the extension can remove its local data.
+
+### Optional Calendar and Tasks connections
+
+The account dialog includes separate opt-in connections for Google Calendar and
+Google Tasks. Basic sign-in still requests only `openid`, `email`, and `profile`.
+The account button displays the verified profile photo with a user-icon fallback.
+
+In the Google Cloud project for the configured OAuth client:
+
+1. Enable Google Calendar API and Google Tasks API.
+2. Add `https://www.googleapis.com/auth/calendar.events.readonly` and
+   `https://www.googleapis.com/auth/tasks.readonly` under OAuth Data Access.
+3. Keep the intended account in Test users while the consent app is in Testing.
+   Complete Google's applicable scope verification before public release.
+4. Rebuild and reload the Chrome extension. Sign in, open the account dialog,
+   then connect each desired service separately and approve its read permission.
+
+Calendar shows the next 10 events from the primary calendar, including recurring
+instances. Tasks shows up to 20 incomplete tasks from the default list. Dates use
+Persian formatting; date-only entries and task deadlines do not shift by timezone.
+These are read-only previews in the account dialog, not two-way synchronization
+with the local task list or calendar widget. Use Refresh to fetch again.
+
+Only per-account enable flags are persisted locally. API tokens stay in Chrome's
+identity cache; events and tasks stay in component memory. Background rendering
+does not open consent prompts. Requests validate the Google subject before reading
+data and recheck the active session before saving a connection. Disabled services
+are no longer fetched; disabling inside AltAir does not revoke Google's OAuth grant.
+The account dialog links to Google Connections for revocation. Sign-out clears the
+identity token cache and session; preferences remain for the same account next time.
+
+Live consent and API access require the user's Google session and configured cloud
+project; automated tests use mocks and do not establish that production access works.
+
+References:
+
+- https://developer.chrome.com/docs/extensions/reference/api/identity
+- https://developers.google.com/workspace/calendar/api/v3/reference/events/list
+- https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list

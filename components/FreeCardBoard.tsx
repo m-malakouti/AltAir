@@ -321,32 +321,37 @@ export function FreeCardBoard({
                 } as CSSProperties
               }
             >
-              <button
-                type="button"
-                className="free-card-grip"
-                disabled={!enabled}
-                hidden={quiet || ambient || !box || box.height === 0}
-                aria-label={`جابه‌جایی ${card.title}`}
-                aria-describedby={instructions}
-                title={card.id.endsWith('Ads') ? undefined : `جابه‌جایی ${card.title}`}
-                onPointerDown={(event) => start(event, card.id)}
-                onPointerMove={move}
-                onPointerUp={end}
-                onPointerCancel={cancel}
-                onLostPointerCapture={() => {
-                  if (gesture.current) cancel();
-                }}
-                onKeyDown={(event) => keyboard(event, card.id)}
-              >
-                <Icon name="grip" />
-                {!card.id.endsWith('Ads') && <span>{card.title}</span>}
-              </button>
+              {!card.id.endsWith('Ads') && (
+                <button
+                  type="button"
+                  className="free-card-grip"
+                  disabled={!enabled}
+                  hidden={quiet || ambient || !box || box.height === 0}
+                  aria-label={`جابه‌جایی ${card.title}`}
+                  aria-describedby={instructions}
+                  title={card.id.endsWith('Ads') ? undefined : `جابه‌جایی ${card.title}`}
+                  onPointerDown={(event) => start(event, card.id)}
+                  onPointerMove={move}
+                  onPointerUp={end}
+                  onPointerCancel={cancel}
+                  onLostPointerCapture={() => {
+                    if (gesture.current) cancel();
+                  }}
+                  onKeyDown={(event) => keyboard(event, card.id)}
+                >
+                  <Icon name="grip" />
+                  {!card.id.endsWith('Ads') && <span>{card.title}</span>}
+                </button>
+              )}
               <div
                 ref={(node) => {
                   if (node) nodes.current.set(card.id, node);
                   else nodes.current.delete(card.id);
                 }}
                 className="free-card-content"
+                onDragStart={
+                  card.id.endsWith('Ads') ? (event) => event.preventDefault() : undefined
+                }
               >
                 {card.id.endsWith('Ads') ? (
                   card.content

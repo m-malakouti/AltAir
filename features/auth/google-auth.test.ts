@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   token: vi.fn(),
   remove: vi.fn(),
@@ -18,6 +18,7 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 import { parseGoogleProfile } from './google-auth';
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
@@ -25,6 +26,36 @@ beforeEach(() => {
   vi.resetModules();
 });
 describe('Google sign in', () => {
+  it('times out a stalled browser prompt and ignores a late token', async () => {
+    vi.useFakeTimers();
+    let finish!: (value: { token: string }) => void;
+    mocks.token.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    const { signInGoogle, GOOGLE_AUTH_TIMEOUT_MS } = await import('./google-auth');
+    const result = expect(signInGoogle()).rejects.toThrow('GOOGLE_AUTH_TIMEOUT');
+    await vi.advanceTimersByTimeAsync(GOOGLE_AUTH_TIMEOUT_MS);
+    await result;
+    finish({ token: 'late-token' });
+    await Promise.resolve();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(mocks.set).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('bounds silent session restoration', async () => {
+    vi.useFakeTimers();
+    mocks.get.mockResolvedValue({ 'altAir.auth.google': true });
+    mocks.token.mockImplementationOnce(() => new Promise(() => {}));
+    const { restoreGoogle } = await import('./google-auth');
+    const restored = restoreGoogle();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await restored).toBeNull();
+  });
   it('rejects missing identity and unverified emails', () => {
     expect(() => parseGoogleProfile({ email: 'a@example.com', email_verified: true })).toThrow();
     expect(() =>

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { GoogleAvatar } from './GoogleAvatar';
+import { GoogleServices } from './GoogleServices';
 import { GoogleAccountProfile } from './GoogleAccountProfile';
 import { GoogleMark } from './GoogleMark';
 import {
@@ -22,6 +24,7 @@ export function AccountCard() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [progress, setProgress] = useState('');
   useEffect(() => {
     let alive = true;
     async function restore() {
@@ -59,16 +62,18 @@ export function AccountCard() {
     ++revision.current;
     setBusy(true);
     setError('');
+    setProgress(signOut ? 'در حال خروج…' : 'در حال اتصال به گوگل…');
     try {
       if (signOut) {
         await signOutGoogle();
         setUser(null);
-      } else setUser(await signInGoogle());
+      } else setUser(await signInGoogle(setProgress));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'ورود کامل نشد. دوباره تلاش کن.');
     } finally {
       pending.current = false;
       setBusy(false);
+      setReady(true);
     }
   }
   const label = user ? user.name : 'ورود با گوگل';
@@ -80,11 +85,10 @@ export function AccountCard() {
         className={user ? 'icon-button' : 'google-signin-button'}
         aria-label={label}
         title={label}
-        disabled={!ready}
         onClick={() => setOpen(true)}
       >
         {user ? (
-          <Icon name="user" />
+          <GoogleAvatar key={user.picture ?? user.sub} picture={user.picture} />
         ) : (
           <>
             <GoogleMark />
@@ -118,6 +122,7 @@ export function AccountCard() {
           <section className="google-login-account">
             <h2 id={id + '-title'}>حساب من</h2>
             <GoogleAccountProfile key={user.sub} user={user} />
+            {open && <GoogleServices key={user.sub} sub={user.sub} />}
             <button
               type="button"
               className="google-login-signout"
@@ -180,9 +185,14 @@ export function AccountCard() {
             </button>
           </section>
         )}
+        {open && !ready && !busy && (
+          <p role="status" className="google-login-notice">
+            در حال بررسی حساب قبلی؛ می‌توانی همین حالا ورود را بزنی.
+          </p>
+        )}
         {busy && (
           <p role="status" className="google-login-notice">
-            در حال انجام…
+            {progress}
           </p>
         )}
         {error && (

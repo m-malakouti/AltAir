@@ -201,5 +201,16 @@ export function placedCardBoxes(
         z: position.z,
       };
   }
+  const scores = result.scores;
+  const ads = result.sidebarAds;
+  if (
+    scores &&
+    ads &&
+    Math.abs(scores.x - ads.x) < 2 &&
+    Math.abs(scores.width - ads.width) < 2 &&
+    ads.y >= scores.y + scores.height
+  ) {
+    result.sidebarAds = { ...ads, y: scores.y + scores.height + 12 };
+  }
   return result;
 }
