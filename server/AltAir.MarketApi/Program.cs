@@ -53,6 +53,15 @@ builder.Services.AddHttpClient("navasan", client => client.Timeout = TimeSpan.Fr
 // Navasan authenticates in its URL. Never log provider request URLs.
 builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.None);
 builder.Services.AddSingleton<NavasanService>();
+builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection("Telegram"));
+builder.Services.AddHttpClient("telegram", client => client.Timeout = TimeSpan.FromSeconds(40))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("crypto-ranking", client => client.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<CryptoRankingService>();
+builder.Services.AddSingleton(new TelegramDailyMessageStore(Path.Combine(dataDirectory, "telegram-daily-message.json")));
+builder.Services.AddSingleton<TelegramDailyPublisher>();
+builder.Services.AddHostedService<TelegramWorker>();
 builder.Services.AddSingleton(new MarketStateStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "market-state.json")));
 builder.Services.AddSingleton(new AdminSettingsStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "admin-settings.json")));
 builder.Services.AddSingleton(new CompanionSettingsStore(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "companion-settings.json")));

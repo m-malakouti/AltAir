@@ -1,6 +1,7 @@
 import { AccountCard } from '@/features/auth/ui/AccountCard';
 import { Icon } from './ui/Icon';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { WorkspaceToolsTarget } from '@/features/workspace/workspace-tools-target';
 import { useTheme } from '@/features/appearance/use-theme';
 import { BrandHeader } from './BrandHeader';
 import { Notice } from './ui/Notice';
@@ -21,32 +22,40 @@ export function WorkspaceShell({
   ambient?: boolean;
 }) {
   const { error, mode, setMode } = useTheme();
+  const [toolsTarget, setToolsTarget] = useState<HTMLDivElement | null>(null);
   return (
-    <div className={`workspace workspace--${surface} ${ambient ? 'workspace--ambient' : ''}`}>
-      <BrandHeader navigation={navigation} compact={surface === 'newtab'} />
-      <main className="workspace-content">
-        {surface === 'popup' && <AccountCard />}
-        {children}
-      </main>
-      {error && (
-        <Notice>
-          {error}
-          <Button
-            variant="ghost"
-            aria-label="تلاش دوباره"
-            title="تلاش دوباره"
-            onClick={() => setMode(mode)}
-          >
-            <Icon name="refresh" />
-          </Button>
-        </Notice>
-      )}
-      <footer className="workspace-footer">
-        <span>فضای تو، به سبک تو</span>
-        <span className="version" dir="ltr">
-          v0.1.0
-        </span>
-      </footer>
-    </div>
+    <WorkspaceToolsTarget.Provider value={toolsTarget}>
+      <div className={`workspace workspace--${surface} ${ambient ? 'workspace--ambient' : ''}`}>
+        <BrandHeader
+          navigation={navigation}
+          compact={surface === 'newtab'}
+          toolsRef={setToolsTarget}
+          account={surface !== 'popup' ? <AccountCard /> : undefined}
+        />
+        <main className="workspace-content">
+          {surface === 'popup' && <AccountCard />}
+          {children}
+        </main>
+        {error && (
+          <Notice>
+            {error}
+            <Button
+              variant="ghost"
+              aria-label="تلاش دوباره"
+              title="تلاش دوباره"
+              onClick={() => setMode(mode)}
+            >
+              <Icon name="refresh" />
+            </Button>
+          </Notice>
+        )}
+        <footer className="workspace-footer">
+          <span>فضای تو، به سبک تو</span>
+          <span className="version" dir="ltr">
+            v0.1.0
+          </span>
+        </footer>
+      </div>
+    </WorkspaceToolsTarget.Provider>
   );
 }

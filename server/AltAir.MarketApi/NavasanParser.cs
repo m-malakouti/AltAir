@@ -65,7 +65,7 @@ public static class NavasanParser
                 or KeyNotFoundException or FormatException or OverflowException or ArgumentOutOfRangeException)
             { /* Missing local prices must not discard a valid USD quote. */ }
         }
-        return new CryptoRate(code, price, updated, change, percent, toman?.PriceToman, toman?.UpdatedAt);
+        return new CryptoRate(code, price, updated, change, percent, toman?.PriceToman, toman?.UpdatedAt, toman?.ChangeToman);
     }
 
     private static decimal ReadDecimal(JsonElement value) => value.ValueKind == JsonValueKind.String

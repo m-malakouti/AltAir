@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Notice } from '@/components/ui/Notice';
 import {
@@ -131,54 +131,56 @@ export function CurrencyBoard() {
           {selected
             .filter((code) => currencyGroup(code) === group)
             .map((code, index, groupCodes) => (
-              <div
-                key={code}
-                className={`currency-sort-row ${dragging === code ? 'is-dragging' : ''} ${over === code && dragging !== code ? 'is-drop-target' : ''}`}
-                draggable={ready && !busy}
-                onDragStart={(event) => {
-                  if (!ready || busy) {
+              <Fragment key={code}>
+                <div
+                  className={`currency-sort-row ${dragging === code ? 'is-dragging' : ''} ${over === code && dragging !== code ? 'is-drop-target' : ''}`}
+                  draggable={ready && !busy}
+                  onDragStart={(event) => {
+                    if (!ready || busy) {
+                      event.preventDefault();
+                      return;
+                    }
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', code);
+                    setDragging(code);
+                  }}
+                  onDragOver={(event) => {
+                    if (!dragging || busy || currencyGroup(dragging) !== group) return;
                     event.preventDefault();
-                    return;
-                  }
-                  event.dataTransfer.effectAllowed = 'move';
-                  event.dataTransfer.setData('text/plain', code);
-                  setDragging(code);
-                }}
-                onDragOver={(event) => {
-                  if (!dragging || busy || currencyGroup(dragging) !== group) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = 'move';
-                  setOver(code);
-                }}
-                onDrop={(event) => {
-                  if (!dragging || busy || currencyGroup(dragging) !== group) return;
-                  event.preventDefault();
-                  void move(dragging, code);
-                  setDragging(null);
-                  setOver(null);
-                }}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setOver(null);
-                }}
-              >
-                <button
-                  className="currency-drag-handle"
-                  type="button"
-                  disabled={!ready || busy}
-                  aria-label={`جابه‌جایی ${currencies.find((item) => item.code === code)?.name}؛ با کلید بالا و پایین`}
-                  title="برای جابه‌جایی بکش؛ یا از کلیدهای ↑ و ↓ استفاده کن"
-                  onKeyDown={(event) => {
-                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                    event.dataTransfer.dropEffect = 'move';
+                    setOver(code);
+                  }}
+                  onDrop={(event) => {
+                    if (!dragging || busy || currencyGroup(dragging) !== group) return;
                     event.preventDefault();
-                    const target = groupCodes[index + (event.key === 'ArrowUp' ? -1 : 1)];
-                    if (target) void move(code, target);
+                    void move(dragging, code);
+                    setDragging(null);
+                    setOver(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragging(null);
+                    setOver(null);
                   }}
                 >
-                  <Icon name="grip" />
-                </button>
-                <DollarCard code={code} table />
-              </div>
+                  <button
+                    className="currency-drag-handle"
+                    type="button"
+                    disabled={!ready || busy}
+                    aria-label={`جابه‌جایی ${currencies.find((item) => item.code === code)?.name}؛ با کلید بالا و پایین`}
+                    title="برای جابه‌جایی بکش؛ یا از کلیدهای ↑ و ↓ استفاده کن"
+                    onKeyDown={(event) => {
+                      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                      event.preventDefault();
+                      const target = groupCodes[index + (event.key === 'ArrowUp' ? -1 : 1)];
+                      if (target) void move(code, target);
+                    }}
+                  >
+                    <Icon name="grip" />
+                  </button>
+                  <DollarCard code={code} table />
+                </div>
+                {code === 'USD' && <DollarCard code="USDT" table />}
+              </Fragment>
             ))}
         </section>
       ))}

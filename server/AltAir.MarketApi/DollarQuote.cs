@@ -16,4 +16,4 @@ public sealed record CurrencyRate(string Code, decimal PriceToman, DateTimeOffse
 
 public sealed record CryptoRate(string Code, decimal PriceUsd, DateTimeOffset UpdatedAt,
     decimal? ChangeUsd = null, decimal? Percent = null,
-    decimal? PriceToman = null, DateTimeOffset? TomanUpdatedAt = null);
+    decimal? PriceToman = null, DateTimeOffset? TomanUpdatedAt = null, decimal? ChangeToman = null);

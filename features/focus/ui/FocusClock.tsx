@@ -103,7 +103,7 @@ export function FocusClock({
       aria-label="زمان تمرکز"
     >
       <div className="focus-topline">
-        <span>
+        <span hidden={!settingsOpen && !active && !finished}>
           {active && session
             ? labels[session.phase]
             : finished
@@ -112,7 +112,7 @@ export function FocusClock({
         </span>
         <ActionButton
           icon="settings"
-          label="تنظیمات تمرکز"
+          label="تنظیمات ساعت و تمرکز"
           variant="ghost"
           aria-expanded={settingsOpen}
           onClick={() => {
@@ -323,53 +323,57 @@ export function FocusClock({
           </div>
         </div>
       )}
-      <div className="focus-footer">
-        <p className="focus-daily">
-          امروز: {fa(today.completed)} جلسهٔ کامل · {fa(today.minutes)} دقیقه تمرکز
-        </p>
-        <div className="focus-footer-actions">
-          {!active && (
-            <>
-              {!setup && (
-                <ActionButton
-                  icon={finished && suggested !== 'focus' ? 'coffee' : 'play'}
-                  label={finished ? `شروع ${labels[suggested]}` : 'شروع تمرکز'}
-                  disabled={!ready || busy}
-                  onClick={() => {
-                    if (finished) start(suggested);
-                    else {
+      {(settingsOpen || setup || active || finished || quiet) && (
+        <div className="focus-footer">
+          <p className="focus-daily">
+            امروز: {fa(today.completed)} جلسهٔ کامل · {fa(today.minutes)} دقیقه تمرکز
+          </p>
+          <div className="focus-footer-actions">
+            {!active && (
+              <>
+                {!setup && (
+                  <ActionButton
+                    icon={finished && suggested !== 'focus' ? 'coffee' : 'play'}
+                    label={finished ? `شروع ${labels[suggested]}` : 'شروع تمرکز'}
+                    disabled={!ready || busy}
+                    onClick={() => {
+                      if (finished) start(suggested);
+                      else {
+                        setMinutes(data.settings.focus);
+                        setSetup(true);
+                      }
+                    }}
+                  />
+                )}
+                {finished && !setup && (
+                  <ActionButton
+                    icon="skip"
+                    variant="ghost"
+                    label={
+                      suggested !== 'focus' ? 'رد کردن استراحت و انتخاب کار' : 'انتخاب کار بعدی'
+                    }
+                    disabled={busy}
+                    onClick={() => {
                       setMinutes(data.settings.focus);
                       setSetup(true);
-                    }
-                  }}
-                />
-              )}
-              {finished && !setup && (
-                <ActionButton
-                  icon="skip"
-                  variant="ghost"
-                  label={suggested !== 'focus' ? 'رد کردن استراحت و انتخاب کار' : 'انتخاب کار بعدی'}
-                  disabled={busy}
-                  onClick={() => {
-                    setMinutes(data.settings.focus);
-                    setSetup(true);
-                  }}
-                />
-              )}
-            </>
-          )}
-          {onQuietChange && (
-            <ActionButton
-              icon={quiet ? 'grid' : 'focus'}
-              variant="ghost"
-              label={quiet ? 'بازگشت به فضای کار' : 'نمای تمرکز'}
-              className="focus-quiet-toggle"
-              aria-pressed={quiet}
-              onClick={() => onQuietChange(!quiet)}
-            />
-          )}
+                    }}
+                  />
+                )}
+              </>
+            )}
+            {onQuietChange && (
+              <ActionButton
+                icon={quiet ? 'grid' : 'focus'}
+                variant="ghost"
+                label={quiet ? 'بازگشت به فضای کار' : 'نمای تمرکز'}
+                className="focus-quiet-toggle"
+                aria-pressed={quiet}
+                onClick={() => onQuietChange(!quiet)}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {settingsOpen && (
         <div className="focus-settings">
           <form

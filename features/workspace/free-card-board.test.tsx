@@ -169,6 +169,10 @@ it('preserves the previous position on storage failure and uses separate layouts
 it('keeps section switches reachable, synchronizes collapse and preserves drafts', async () => {
   const first = await mount();
   const second = await mount();
+  expect(first.querySelector('[role="switch"]')).toBeNull();
+  const edit = first.querySelector<HTMLButtonElement>('.free-layout-toolbar button')!;
+  await run(() => edit.click());
+  expect(second.querySelector('[role="switch"]')).toBeNull();
   const input = first.querySelector<HTMLInputElement>('input[aria-label="پیش‌نویس"]')!;
   input.value = 'یادداشت ناتمام';
   const toggle = first.querySelector<HTMLButtonElement>(
@@ -182,9 +186,12 @@ it('keeps section switches reachable, synchronizes collapse and preserves drafts
   await run(() => toggle.click());
   expect(frame(first).querySelector<HTMLElement>('.workspace-section-body')?.hidden).toBe(false);
   expect(input.value).toBe('یادداشت ناتمام');
+  await run(() => edit.click());
+  expect(first.querySelector('[role="switch"]')).toBeNull();
 });
 it('keeps section content visible when saving its visibility fails', async () => {
   const host = await mount();
+  await run(() => host.querySelector<HTMLButtonElement>('.free-layout-toolbar button')!.click());
   state.fail = true;
   await run(() => host.querySelector<HTMLButtonElement>('[role="switch"]')!.click());
   expect(host.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');

@@ -109,7 +109,6 @@ export default function App({ surface = 'panel' }: { surface?: 'panel' | 'newtab
               }}
             >
               <Icon name={ambient ? 'grid' : 'moon'} />
-              <span>{ambient ? 'بازگشت به میزکار' : 'نمای آرام'}</span>
             </button>
             {preference.error && (
               <button

@@ -37,7 +37,6 @@ export function WeatherCard({
   const [result, setResult] = useState<{ key: string; weather: WeatherNow } | null>(null);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(Date.now);
-  const [effectsPaused, setEffectsPaused] = useState(false);
   const searchAbort = useRef<AbortController | null>(null);
   const compactButton = useRef<HTMLButtonElement>(null);
   const key = city ? `${city.latitude},${city.longitude}` : '';
@@ -207,12 +206,7 @@ export function WeatherCard({
           onClick={() => setChoosing((value) => !value)}
         >
           <span className="ambient-weather-temperature" dir="ltr">
-            <AnimatedWeather
-              code={weather?.code ?? -1}
-              isDay={weather?.isDay ?? true}
-              paused={effectsPaused || Boolean(stale)}
-              atmosphere={Boolean(weather) && !stale}
-            />
+            <AnimatedWeather code={weather?.code ?? -1} isDay={weather?.isDay ?? true} paused />
             <strong>{weather ? `${Math.round(weather.temperature)}°` : loading ? '…' : '—'}</strong>
             {stale && (
               <small className="ambient-weather-stale" aria-hidden="true">
@@ -223,18 +217,6 @@ export function WeatherCard({
           <span className="ambient-weather-city">
             {city?.name ?? (ready ? 'انتخاب شهر' : 'در حال خواندن…')}
           </span>
-        </button>
-      )}
-      {weather && !selectedDate && (
-        <button
-          type="button"
-          className="ambient-effects-toggle"
-          aria-pressed={!effectsPaused}
-          title={effectsPaused ? 'پخش جلوه‌های آب‌وهوا' : 'توقف جلوه‌های آب‌وهوا'}
-          aria-label={effectsPaused ? 'پخش جلوه‌های آب‌وهوا' : 'توقف جلوه‌های آب‌وهوا'}
-          onClick={() => setEffectsPaused((value) => !value)}
-        >
-          <Icon name={effectsPaused ? 'play' : 'pause'} />
         </button>
       )}
       {compact && weatherError && !weather && (
@@ -259,24 +241,31 @@ export function WeatherCard({
                 <p className="helper-text">سرویس آب‌وهوا هنوز تنظیم نشده است.</p>
               )}
               {city && (
-                <details>
+                <details className="weather-current">
                   <summary className="weather-row" title="جزئیات آب‌وهوا">
-                    <span className="weather-city">{city.name}</span>
-                    <span
-                      className="weather-condition"
-                      title={condition?.text}
-                      aria-label={condition?.text}
-                    >
-                      {condition?.symbol ?? '◌'}
+                    <span className="weather-location">
+                      <span className="weather-city">{city.name}</span>
+                      <span className="weather-description">
+                        {condition?.text ?? 'آب‌وهوای فعلی'}
+                      </span>
                     </span>
-                    <strong dir="ltr">
-                      {weather ? `${Math.round(weather.temperature)}°C` : loading ? '…' : '—'}
-                    </strong>
+                    <span className="weather-reading">
+                      <span
+                        className="weather-condition"
+                        title={condition?.text}
+                        aria-label={condition?.text}
+                      >
+                        {condition?.symbol ?? '◌'}
+                      </span>
+                      <strong dir="ltr">
+                        {weather ? `${Math.round(weather.temperature)}°C` : loading ? '…' : '—'}
+                      </strong>
+                    </span>
                     <span
                       className={stale ? 'currency-indicator--stale' : ''}
                       title={stale ? 'دادهٔ قدیمی یا تأییدنشده' : 'جزئیات'}
                     >
-                      {stale ? '!' : '⌄'}
+                      {stale ? '!' : <Icon name="expand" />}
                     </span>
                   </summary>
                   <div className="weather-extra">

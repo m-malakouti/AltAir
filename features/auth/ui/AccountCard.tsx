@@ -74,16 +74,23 @@ export function AccountCard() {
   const label = user ? user.name : 'ورود با گوگل';
   return (
     <div className="account-card">
-      <span>{label}</span>
+      {user && <span>{label}</span>}
       <button
         type="button"
-        className="icon-button"
+        className={user ? 'icon-button' : 'google-signin-button'}
         aria-label={label}
         title={label}
         disabled={!ready}
         onClick={() => setOpen(true)}
       >
-        <Icon name="user" />
+        {user ? (
+          <Icon name="user" />
+        ) : (
+          <>
+            <GoogleMark />
+            <span>Sign in with Google</span>
+          </>
+        )}
       </button>
       <dialog
         ref={dialog}
@@ -149,14 +156,14 @@ export function AccountCard() {
             </div>
             <button
               type="button"
-              className="google-login-cta"
+              className="google-login-cta google-signin-button"
               disabled={busy || !googleAuthConfigured}
               onClick={() => {
                 void authenticate();
               }}
             >
               <GoogleMark />
-              <span>{busy ? 'در حال اتصال به گوگل…' : 'ادامه با Google'}</span>
+              <span>{busy ? 'در حال اتصال به گوگل…' : 'Sign in with Google'}</span>
             </button>
             {!googleAuthConfigured && (
               <p className="google-login-notice" role="status">

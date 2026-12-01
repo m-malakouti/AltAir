@@ -4,7 +4,7 @@ namespace AltAir.MarketApi;
 
 public sealed record AdminSettings(int PollMinutes, int StaleAfterMinutes, int MaxRequestsPerMonth)
 {
-    public bool Valid() => PollMinutes is >= 15 and <= 10080 && StaleAfterMinutes is >= 5 and <= 10080 && MaxRequestsPerMonth is >= 1 and <= 10000;
+    public bool Valid() => PollMinutes is >= 10 and <= 10080 && StaleAfterMinutes is >= 5 and <= 10080 && MaxRequestsPerMonth is >= 1 and <= 10000;
 }
 
 public sealed class AdminSettingsStore(string path)

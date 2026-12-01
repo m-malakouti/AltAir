@@ -12,12 +12,14 @@ export function WorkspaceSection({
   surface,
   children,
   bypass = false,
+  editing = false,
 }: {
   id: FreeCardId;
   title: string;
   surface: BoardSurface;
   children: ReactNode;
   bypass?: boolean;
+  editing?: boolean;
 }) {
   const key = `altAir.workspace.section.${surface}.${id}`;
   const bodyId = useId();
@@ -72,21 +74,23 @@ export function WorkspaceSection({
           <span className="workspace-section-dot" aria-hidden="true" />
           {title}
         </h2>
-        <button
-          className="workspace-section-switch"
-          type="button"
-          role="switch"
-          aria-checked={!collapsed}
-          aria-controls={bodyId}
-          aria-label={`نمایش ${title}`}
-          title={collapsed ? `نمایش ${title}` : `پنهان‌کردن ${title}`}
-          disabled={!ready || busy}
-          onClick={() => {
-            void toggle();
-          }}
-        >
-          <span />
-        </button>
+        {editing && !bypass && (
+          <button
+            className="workspace-section-switch"
+            type="button"
+            role="switch"
+            aria-checked={!collapsed}
+            aria-controls={bodyId}
+            aria-label={`نمایش ${title}`}
+            title={collapsed ? `نمایش ${title}` : `پنهان‌کردن ${title}`}
+            disabled={!ready || busy}
+            onClick={() => {
+              void toggle();
+            }}
+          >
+            <span />
+          </button>
+        )}
       </header>
       {error && (
         <p className="workspace-section-error" role="alert">

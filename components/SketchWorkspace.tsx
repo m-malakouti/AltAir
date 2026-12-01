@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { AccountCard } from '@/features/auth/ui/AccountCard';
 import { CalendarHero } from '@/features/calendar/ui/CalendarHero';
 import { WeatherCard } from '@/features/weather/ui/WeatherCard';
 import { CurrencyBoard } from '@/features/market/ui/CurrencyBoard';
@@ -78,26 +77,23 @@ export function SketchWorkspace({
     },
     {
       id: 'search',
-      title: surface === 'panel' ? 'جست‌وجوی وب' : 'جست‌وجو و رفت‌وآمد',
+      title: 'جست‌وجو و بوکمارک‌ها',
       content:
         surface === 'panel' ? (
-          <WebSearch />
+          <div className="sketch-center">
+            <WebSearch />
+            {choices.bookmarks && (
+              <section className="sketch-bookmarks" aria-label="بوکمارک‌ها">
+                <BookmarkManager />
+              </section>
+            )}
+          </div>
         ) : (
           <WorkspaceCarousel
-            includeBookmarks={false}
+            bookmarksVisible={choices.bookmarks}
             companionActive={active && !ambient && !quiet}
           />
         ),
-    },
-    {
-      id: 'bookmarks',
-      title: 'بوکمارک‌ها',
-      hidden: !choices.bookmarks,
-      content: (
-        <Slot area="bookmarks" title="بوکمارک‌ها">
-          <BookmarkManager />
-        </Slot>
-      ),
     },
     {
       id: 'notes',
@@ -154,15 +150,6 @@ export function SketchWorkspace({
       ),
     },
     {
-      id: 'account',
-      title: 'حساب کاربری',
-      content: (
-        <Slot area="account" title="حساب کاربری">
-          <AccountCard />
-        </Slot>
-      ),
-    },
-    {
       id: 'currencies',
       title: 'نرخ بازار',
       hidden: !choices.currencies,
@@ -193,14 +180,11 @@ export function SketchWorkspace({
       ),
     },
     { id: 'sidebarAds', title: 'پیشنهادها', content: <SponsoredAds placement="sidebar" /> },
-    { id: 'footerAds', title: 'پیشنهادهای میزکار', content: <SponsoredAds placement="footer" /> },
   ];
   const panelOrder = [
-    'account',
     'clock',
     'search',
     'calendar',
-    'bookmarks',
     'weather',
     'currencies',
     'notes',
@@ -218,7 +202,10 @@ export function SketchWorkspace({
       {ambient && <AmbientView />}
       <FreeCardBoard
         controls={
-          <WorkspaceCardPicker choices={choices} available={displayed.map((card) => card.id)} />
+          <WorkspaceCardPicker
+            choices={choices}
+            available={[...displayed.map((card) => card.id), 'bookmarks']}
+          />
         }
         cards={displayed}
         surface={surface}

@@ -88,21 +88,18 @@ describe('sponsored placements', () => {
     await render();
     expect(host.querySelectorAll('.sponsored-placement--sidebar')).toHaveLength(5);
   });
-  it('labels ads, respects reduced motion, supports manual slides and persists brand dismissal', async () => {
+  it('keeps accessible ad labels, respects reduced motion and supports manual slides without a dismiss button', async () => {
     await render();
-    expect(host.textContent).toContain('تبلیغ · برند آزمایشی');
+    expect(host.querySelector('.sponsored-label')).toBeNull();
+    expect(host.querySelector('.sponsored-ad')?.getAttribute('aria-label')).toBe(
+      'تبلیغ برند آزمایشی',
+    );
     expect(host.querySelector('canvas')?.getAttribute('aria-label')).toBe('تصویر اول');
     expect(host.querySelector('a')?.getAttribute('rel')).toContain('sponsored');
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="اسلاید بعدی"]')!.click());
     expect(host.querySelector('canvas')?.getAttribute('aria-label')).toBe('تصویر دوم');
-    await act(async () => {
-      host
-        .querySelector<HTMLButtonElement>('[aria-label="پنهان‌کردن تبلیغات برند آزمایشی"]')!
-        .click();
-      await Promise.resolve();
-    });
-    expect(host.querySelector('.sponsored-ad')).toBeNull();
-    expect(storage.value).toEqual({ disabled: false, dismissed: ['test-brand'] });
+    expect(host.querySelector('[aria-label="پنهان‌کردن تبلیغات برند آزمایشی"]')).toBeNull();
+    expect(host.querySelector('.sponsored-ad')).not.toBeNull();
   });
   it('does not fetch in ambient mode or when disabled and removes ads offline', async () => {
     await render(false);

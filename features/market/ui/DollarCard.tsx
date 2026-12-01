@@ -28,19 +28,27 @@ export function DollarCard({
   compact = false,
   table = false,
 }: {
-  code?: CurrencyCode;
+  code?: CurrencyCode | 'USDT';
   compact?: boolean;
   table?: boolean;
 }) {
   const { status, quote: basket, error } = useSyncExternalStore(subscribeMarket, getMarketSnapshot);
-  const currency = currencies.find((item) => item.code === code) ?? currencies[0];
+  const currency =
+    code === 'USDT'
+      ? { name: 'تتر' }
+      : (currencies.find((item) => item.code === code) ?? currencies[0]);
   const rate = basket?.rates?.find((item) => item.code === code);
+  const tether = basket?.cryptoRates?.find((item) => item.code === 'USDT');
   const quote =
     code === 'USD'
       ? basket
-      : basket && rate
-        ? { ...basket, priceToman: rate.priceToman, updatedAt: rate.updatedAt }
-        : null;
+      : code === 'USDT'
+        ? basket && tether?.priceToman != null && tether.tomanUpdatedAt
+          ? { ...basket, priceToman: tether.priceToman, updatedAt: tether.tomanUpdatedAt }
+          : null
+        : basket && rate
+          ? { ...basket, priceToman: rate.priceToman, updatedAt: rate.updatedAt }
+          : null;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -63,7 +71,11 @@ export function DollarCard({
       <details className="currency-details">
         <summary className="currency-row" title="جزئیات نرخ و منبع">
           <span className="currency-name">
-            {code.startsWith('GOLD_') || code.startsWith('COIN_') ? (
+            {code === 'USDT' ? (
+              <span className="metal-symbol" aria-hidden="true">
+                ₮
+              </span>
+            ) : code.startsWith('GOLD_') || code.startsWith('COIN_') ? (
               <span className="metal-symbol">
                 <Icon name={code.startsWith('GOLD_') ? 'gold' : 'coin'} />
               </span>
@@ -139,7 +151,10 @@ export function DollarCard({
           </span>
         </summary>
         <div className="currency-extra">
-          <p className="market-meta">واحد قیمت و مبلغ تغییر: تومان · {instrumentBasis(code)}</p>
+          <p className="market-meta">
+            واحد قیمت و مبلغ تغییر: تومان ·{' '}
+            {code === 'USDT' ? 'هر واحد تتر' : instrumentBasis(code)}
+          </p>
           {stale && <p className="market-status--stale">دادهٔ قدیمی / تأییدنشده</p>}
           {quote && (
             <div className="market-meta">

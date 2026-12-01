@@ -20,6 +20,21 @@ public sealed class MarketDiagnosticsTests
         new(new Factory(handler), Options.Create(settings ?? Settings()), clock, store, stateStore);
 
     [Fact]
+    public async Task ShorterPollingPolicyRefreshesWithoutResettingQuota()
+    {
+        var clock = new Clock(Now);
+        var handler = new Handler();
+        var options = Settings();
+        using var service = Service(handler, clock, options);
+        await service.GetQuoteAsync(default);
+        clock.Now = Now.AddMinutes(11);
+        options.PollMinutes = 10;
+        await service.GetQuoteAsync(default);
+        Assert.Equal(2, handler.Calls);
+        Assert.Equal(2, (await service.GetDiagnosticsAsync(default)).Budget.Used);
+    }
+
+    [Fact]
     public async Task RestartPreservesCacheQuotaAndHistoryWithoutAnotherProviderCall()
     {
         var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());

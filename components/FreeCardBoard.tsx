@@ -1,14 +1,18 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type CSSProperties,
   type PointerEvent,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { WorkspaceToolsTarget } from '@/features/workspace/workspace-tools-target';
 import { Icon } from './ui/Icon';
 import { WorkspaceSection } from './WorkspaceSection';
 import { useFreeLayout } from '@/features/workspace/use-free-layout';
@@ -48,6 +52,7 @@ export function FreeCardBoard({
   controls?: ReactNode;
 }) {
   const { layout, ready, busy, error, reload, save } = useFreeLayout(surface);
+  const toolsTarget = useContext(WorkspaceToolsTarget);
   const board = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<FreeCardId, HTMLDivElement>());
   const [width, setWidth] = useState(0);
@@ -76,6 +81,10 @@ export function FreeCardBoard({
     .map((card) => card.id);
   const defaults = defaultCardBoxes(width, heights, visible, surface);
   const boxes = placedCardBoxes(defaults, quiet || ambient ? {} : layout.views[size], width);
+  const notePeers = (['calendar', 'weather'] as const).filter(
+    (id) => boxes.notes && boxes[id] && Math.abs(boxes[id].y - boxes.notes.y) < 1,
+  );
+  const notePeerHeight = Math.max(0, ...notePeers.map((id) => heights[id] ?? 0));
   if (quiet && boxes.clock)
     boxes.clock = {
       ...boxes.clock,
@@ -221,11 +230,21 @@ export function FreeCardBoard({
     if (await save(() => resetFreeLayout(surface))) setMessage('چیدمان اولیه برگشت.');
   }
 
-  return (
-    <div
-      className={`free-layout ${editing ? 'free-layout--editing' : ''} ${quiet ? 'free-layout--quiet' : ''} ${ambient ? 'free-layout--ambient' : ''}`}
+  const toolbar = (
+    <details
+      className="workspace-layout-menu"
+      hidden={quiet || ambient || !active}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector<HTMLElement>('summary')?.focus();
+        }
+      }}
     >
-      <div className="free-layout-toolbar" hidden={quiet || ambient}>
+      <summary className="icon-button" aria-label="چیدمان کارت‌ها" title="چیدمان کارت‌ها">
+        <Icon name={editing ? 'check' : 'grip'} />
+      </summary>
+      <div className="free-layout-toolbar">
         <button
           className="button button--ghost"
           type="button"
@@ -250,6 +269,13 @@ export function FreeCardBoard({
           {busy ? 'در حال ذخیره…' : message}
         </span>
       </div>
+    </details>
+  );
+  return (
+    <div
+      className={`free-layout ${editing ? 'free-layout--editing' : ''} ${quiet ? 'free-layout--quiet' : ''} ${ambient ? 'free-layout--ambient' : ''}`}
+    >
+      {toolsTarget ? createPortal(toolbar, toolsTarget) : toolbar}
       <p
         id={instructions}
         className={editing ? 'free-layout-help' : 'sr-only'}
@@ -283,13 +309,17 @@ export function FreeCardBoard({
                 card.hidden || (quiet && card.id !== 'clock') || (ambient && card.id !== 'weather')
               }
               className={`free-card ${preview?.id === card.id ? 'free-card--dragging' : ''}`}
-              style={{
-                left: box?.x ?? 0,
-                top: box?.y ?? 24,
-                width: box?.width ?? '100%',
-                zIndex: box?.z ?? 0,
-                visibility: width ? undefined : 'hidden',
-              }}
+              style={
+                {
+                  '--note-peer-height':
+                    card.id === 'notes' && notePeerHeight ? `${notePeerHeight}px` : undefined,
+                  left: box?.x ?? 0,
+                  top: box?.y ?? 24,
+                  width: box?.width ?? '100%',
+                  zIndex: box?.z ?? 0,
+                  visibility: width ? undefined : 'hidden',
+                } as CSSProperties
+              }
             >
               <button
                 type="button"
@@ -298,7 +328,7 @@ export function FreeCardBoard({
                 hidden={quiet || ambient || !box || box.height === 0}
                 aria-label={`جابه‌جایی ${card.title}`}
                 aria-describedby={instructions}
-                title={`جابه‌جایی ${card.title}`}
+                title={card.id.endsWith('Ads') ? undefined : `جابه‌جایی ${card.title}`}
                 onPointerDown={(event) => start(event, card.id)}
                 onPointerMove={move}
                 onPointerUp={end}
@@ -309,7 +339,7 @@ export function FreeCardBoard({
                 onKeyDown={(event) => keyboard(event, card.id)}
               >
                 <Icon name="grip" />
-                <span>{card.title}</span>
+                {!card.id.endsWith('Ads') && <span>{card.title}</span>}
               </button>
               <div
                 ref={(node) => {
@@ -326,6 +356,7 @@ export function FreeCardBoard({
                     title={card.title}
                     surface={surface}
                     bypass={quiet || ambient}
+                    editing={editing}
                   >
                     {card.content}
                   </WorkspaceSection>

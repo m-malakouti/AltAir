@@ -137,6 +137,13 @@ public sealed class NavasanService(
             }
             catch (Exception error) when (StorageError(error)) { throw new MarketUnavailableException(); }
             ResetBudget(now);
+            // A shorter polling policy must take effect without discarding cached data or quota.
+            // Failed requests keep their existing retry cooldown.
+            if (!lastFetchFailed && cached is not null)
+            {
+                var policyDue = cached.FetchedAt.AddMinutes(policy.PollMinutes);
+                if (policyDue < nextAttemptAt) nextAttemptAt = policyDue;
+            }
             if (now < nextAttemptAt)
                 return cached is null ? throw new MarketUnavailableException()
                     : cached with { FetchFailed = lastFetchFailed };

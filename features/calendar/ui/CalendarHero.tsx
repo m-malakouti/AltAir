@@ -171,22 +171,6 @@ export function CalendarHero({
             </button>
           ))}
         </div>
-        {current && (
-          <div className="calendar-selection" aria-live="polite">
-            <strong>
-              {WEEKDAYS[current.weekday]}، {faNumber(current.day)} {MONTHS[current.month - 1]}
-            </strong>
-            <p>
-              {current.holiday
-                ? `تعطیل رسمی · ${current.holiday}`
-                : current.weekday === 6
-                  ? 'جمعه · تعطیل هفتگی'
-                  : verified
-                    ? 'تعطیل رسمی ثبت نشده است.'
-                    : 'اطلاعات تعطیلات این سال هنوز تأیید نشده است.'}
-            </p>
-          </div>
-        )}
         <div className="calendar-legend">
           <span>● تعطیل رسمی</span>
           <span>جمعه‌ها: تعطیل هفتگی</span>

@@ -1,4 +1,115 @@
 /* AltAir workspace refresh: restrained surfaces, persistent section controls. */
+.workspace .brand-header {
+  direction: ltr;
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+.free-workspace
+  .free-layout:not(.free-layout--editing):not(.free-layout--quiet):not(.free-layout--ambient)
+  > .free-board {
+  margin-top: -12px;
+}
+.workspace .brand-identity {
+  direction: ltr;
+  gap: 8px;
+}
+.workspace .brand-account-tools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  position: relative;
+  z-index: 80;
+}
+.workspace .brand-account-tools > .account-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  max-width: 240px;
+  gap: 8px;
+}
+.workspace .brand-header {
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .workspace .brand-header {
+    flex-wrap: wrap;
+  }
+  .workspace .brand-account-tools {
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+}
+.workspace .brand-controls {
+  direction: rtl;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-soft);
+}
+.workspace .brand-controls .workspace-navigation {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.workspace .brand-controls .theme-toggle {
+  border: 0;
+  background: transparent;
+}
+.workspace-tools-target:empty {
+  display: none;
+}
+.workspace-layout-menu {
+  position: relative;
+  z-index: 70;
+  direction: rtl;
+}
+.workspace-layout-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.workspace-layout-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.workspace-layout-menu > .free-layout-toolbar {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(270px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px;
+  background: var(--color-surface-solid);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px #0003;
+}
+.workspace-layout-menu .button {
+  justify-content: flex-start;
+  width: 100%;
+  font-size: 11px;
+}
+.workspace-layout-menu .free-card-picker {
+  margin: 0;
+}
+.workspace-layout-menu .free-card-picker-menu {
+  position: static;
+  width: 100%;
+  max-height: min(440px, 60vh);
+  overflow-y: auto;
+  box-shadow: none;
+  margin-top: 4px;
+}
+.workspace-layout-menu .free-layout-status:empty {
+  display: none;
+}
 .workspace:has(.free-workspace) {
   --desk-panel: color-mix(in srgb, var(--color-surface-solid) 93%, transparent);
   --desk-line: color-mix(in srgb, var(--color-muted) 14%, transparent);
@@ -32,6 +143,7 @@
   border-radius: 14px;
 }
 .workspace-section {
+  position: relative;
   border: 1px solid var(--desk-line);
   border-radius: 14px;
   background: var(--desk-panel);
@@ -46,12 +158,17 @@
   border-color: color-mix(in srgb, var(--desk-accent) 35%, var(--desk-line));
 }
 .workspace-section-header {
+  position: absolute;
+  inset-inline: 8px;
+  top: -10px;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 4px 12px;
-  min-height: 32px;
+  gap: 8px;
+  padding: 0;
+  min-height: 20px;
+  pointer-events: none;
 }
 .workspace-section-header h2 {
   display: flex;
@@ -62,6 +179,15 @@
   line-height: 1.8;
   font-weight: 600;
   color: var(--color-muted);
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--desk-panel);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.free-card:hover .workspace-section-header h2,
+.free-card:focus-within .workspace-section-header h2 {
+  opacity: 1;
 }
 .workspace-section-dot {
   width: 5px;
@@ -72,6 +198,7 @@
   opacity: 0.8;
 }
 .workspace-section-switch {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -108,7 +235,16 @@
   outline-offset: 4px;
 }
 .workspace-section-body {
-  padding: 0 10px 10px;
+  padding: 6px 8px;
+}
+.free-layout--editing .workspace-section-header,
+.workspace-section--collapsed .workspace-section-header {
+  position: static;
+  padding: 3px 8px;
+  min-height: 26px;
+}
+.workspace-section--collapsed .workspace-section-body[hidden] {
+  display: none;
 }
 .workspace-section-error {
   padding: 0 16px 12px;
@@ -124,6 +260,7 @@
 }
 .free-workspace .workspace-section-body > .sketch-card,
 .free-workspace .workspace-section-body > .sketch-notes {
+  min-height: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -138,17 +275,36 @@
   border: 0;
   background: var(--color-surface-soft);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 6px 8px;
 }
 .free-workspace .workspace-section-body .account-card > span {
   font-size: 12px;
 }
 .free-workspace .free-card-grip {
   border-radius: 8px;
-  top: 5px;
+  top: -10px;
   height: 21px;
-  left: 52px;
-  z-index: 2;
+  right: 8px;
+  left: auto;
+  z-index: 4;
+}
+.free-workspace .free-layout--editing .free-card-grip,
+.free-workspace .free-card:has(.workspace-section--collapsed) .free-card-grip {
+  top: 3px;
+}
+.free-workspace .free-card:hover .workspace-section-header h2,
+.free-workspace .free-card:focus-within .workspace-section-header h2 {
+  opacity: 0;
+}
+.free-workspace .workspace-section:has(.account-card > .google-signin-button) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.free-workspace .workspace-section-body .account-card:has(> .google-signin-button) {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .free-workspace .free-layout--editing .free-card {
   outline-color: var(--desk-accent);
@@ -196,14 +352,43 @@
   );
 }
 .free-workspace .sketch-date .calendar-hero {
-  padding: 8px 4px;
+  padding: 4px 2px;
 }
 .free-workspace .sketch-date .hero-gregorian {
   letter-spacing: 1px;
   opacity: 0.7;
 }
 .free-workspace .sketch-notes {
-  min-height: 140px;
+  min-height: 0;
+}
+.free-workspace .sketch-notes .sticky-note {
+  min-height: max(180px, calc(var(--note-peer-height, 194px) - 14px));
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.free-layout--editing .sketch-notes .sticky-note {
+  min-height: max(180px, calc(var(--note-peer-height, 220px) - 40px));
+}
+.free-workspace .sketch-notes .sticky-note textarea {
+  min-height: 96px;
+  padding: 40px 0 0;
+}
+.free-workspace .sketch-notes .note-tools {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.free-workspace .sketch-notes .sticky-note:has(.note-add) .note-tools {
+  left: 48px;
+}
+.free-workspace .sketch-notes .sticky-note small {
+  margin-top: 4px;
 }
 .free-workspace .workspace-section-body .weather-card {
   padding: 4px;
@@ -218,7 +403,110 @@
   font-variant-numeric: tabular-nums;
 }
 .free-workspace .focus-clock {
-  padding: 6px 2px;
+  padding: 4px 2px;
+  gap: 8px;
+}
+.free-workspace .sketch-clock .focus-clock {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.free-workspace .sketch-clock .focus-topline .action-button {
+  margin-inline-start: auto;
+}
+.free-workspace .sketch-clock .focus-topline {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+}
+.free-workspace .sketch-clock .focus-clock--active,
+.free-workspace .sketch-clock .focus-clock:has(.focus-settings, .focus-finished) {
+  padding-top: 34px;
+}
+.free-workspace .sketch-date .calendar-intro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+}
+.free-workspace .sketch-date .hero-today {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  margin: 0;
+}
+.free-workspace .sketch-date .hero-gregorian {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0;
+  letter-spacing: 0;
+  text-align: center;
+}
+.free-workspace .sketch-date .hero-occasion {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  padding: 0;
+  line-height: 1.7;
+  text-align: center;
+}
+.free-workspace .weather-current > .weather-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--desk-accent) 12%, transparent),
+    transparent
+  );
+}
+.weather-location {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.weather-description {
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+.weather-reading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.free-workspace .weather-reading strong {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+.free-workspace .weather-reading .weather-condition {
+  font-size: 30px;
+}
+.weather-current > summary > span:last-child svg {
+  width: 12px;
+  height: 12px;
+}
+.free-workspace .sketch-weather .hourly-forecast {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-color: var(--desk-line);
+}
+.free-workspace .sketch-weather .hourly-strip {
+  gap: 6px;
+  padding-bottom: 6px;
+}
+.free-workspace .sketch-weather .hourly-item {
+  gap: 7px;
+  padding: 8px 2px;
+  background: color-mix(in srgb, var(--desk-accent) 5%, transparent);
+  border-radius: 10px;
 }
 .free-workspace .focus-timer {
   letter-spacing: -2px;

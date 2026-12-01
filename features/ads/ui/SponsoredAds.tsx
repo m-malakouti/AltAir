@@ -204,7 +204,7 @@ function Creative({ src, alt, playing }: { src: string; alt: string; playing: bo
     <canvas ref={canvas} role="img" aria-label={alt} />
   );
 }
-function Campaign({ campaign, onDismiss }: { campaign: AdCampaign; onDismiss: () => void }) {
+function Campaign({ campaign }: { campaign: AdCampaign }) {
   const [index, setIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -246,19 +246,6 @@ function Campaign({ campaign, onDismiss }: { campaign: AdCampaign; onDismiss: ()
         if (!event.currentTarget.contains(event.relatedTarget)) setHover(false);
       }}
     >
-      <header className="sponsored-overlay sponsored-header">
-        <span className="sponsored-label" title={campaign.title}>
-          تبلیغ · {campaign.brand}
-        </span>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={`پنهان‌کردن تبلیغات ${campaign.brand}`}
-          title={`پنهان‌کردن تبلیغات ${campaign.brand}`}
-        >
-          <Icon name="close" />
-        </button>
-      </header>
       <a
         href={campaign.destinationUrl}
         target="_blank"
@@ -323,16 +310,7 @@ export function SponsoredAds({ placement }: { placement: Placement }) {
     <div className={`sponsored-group sponsored-group--${placement}`}>
       {campaigns.map((campaign) => (
         <div className={`sponsored-placement sponsored-placement--${placement}`} key={campaign.id}>
-          <Campaign
-            key={JSON.stringify(campaign)}
-            campaign={campaign}
-            onDismiss={() => {
-              void context.update((p) => ({
-                ...p,
-                dismissed: [...new Set([...p.dismissed, campaign.brandId])],
-              }));
-            }}
-          />
+          <Campaign key={JSON.stringify(campaign)} campaign={campaign} />
         </div>
       ))}
       {context.error && <p role="status">{context.error}</p>}

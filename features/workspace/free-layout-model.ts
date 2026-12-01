@@ -122,7 +122,7 @@ export function defaultCardBoxes(
   surface: BoardSurface,
 ): Partial<Record<FreeCardId, CardBox>> {
   const boxes: Partial<Record<FreeCardId, CardBox>> = {};
-  const gap = 16;
+  const gap = 12;
   const height = (id: FreeCardId) => heights[id] ?? (id === 'currencies' ? 380 : 160);
   const stack = (ids: FreeCardId[], x: number, y: number, w: number) => {
     for (const id of ids) {
@@ -136,9 +136,9 @@ export function defaultCardBoxes(
   };
   const center: FreeCardId[] = ['search', 'bookmarks'];
   const small: FreeCardId[] = ['notes', 'calendar', 'weather'];
-  const left: FreeCardId[] = ['date', 'clock', 'tasks', 'sidebarAds'];
+  const left: FreeCardId[] = ['date', 'clock', 'scores', 'sidebarAds'];
   const right: FreeCardId[] = ['account', 'currencies', 'portfolio', 'podcast'];
-  const end: FreeCardId[] = ['scores', 'footerAds'];
+  const end: FreeCardId[] = ['tasks', 'footerAds'];
   if (surface === 'panel' || boardSize(width) === 'compact') {
     stack(
       surface === 'panel' ? visible : [...center, ...small, ...end, ...left, ...right],
