@@ -3,8 +3,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import type { FeaturedMatch } from './score-client';
+import type * as ScoreClient from './score-client';
+vi.mock('wxt/browser', () => ({ browser: { runtime: {} } }));
 
-vi.mock('./score-client', () => ({
+vi.mock('./score-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof ScoreClient>()),
   fetchFeaturedScores: vi.fn(),
   rankMatches: () => 0,
 }));

@@ -1,6 +1,24 @@
 import { leagues, parseScoreboard, shiftDate, tehranDate, type Match } from './score-model';
+import { persianTeamName } from './team-names';
 export interface FeaturedMatch extends Match {
   league: string;
+}
+export function selectFeaturedMatches(
+  matches: FeaturedMatch[],
+  favorites: string[],
+  expanded: boolean,
+) {
+  return expanded
+    ? matches
+    : matches.filter(
+        (match, index) =>
+          index < 5 ||
+          favorites.some((team) =>
+            [match.home.name, match.away.name].some(
+              (name) => persianTeamName(name) === persianTeamName(team),
+            ),
+          ),
+      );
 }
 export async function fetchFeaturedScores(day: string, signal: AbortSignal) {
   const days = [shiftDate(day, -1), day];

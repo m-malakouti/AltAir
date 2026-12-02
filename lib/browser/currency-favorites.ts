@@ -12,6 +12,17 @@ export async function readFavorites(): Promise<CurrencyCode[]> {
   }
   return parseFavorites(JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown);
 }
+export async function saveFavorites(codes: CurrencyCode[]) {
+  const value = { version: 1, codes: [...new Set(codes)] };
+  parseFavorites(value);
+  await navigator.locks.request(KEY, async () => {
+    if (extension()) await browser.storage.local.set({ [KEY]: value });
+    else {
+      localStorage.setItem(KEY, JSON.stringify(value));
+      window.dispatchEvent(new Event(KEY));
+    }
+  });
+}
 export async function setFavorite(code: CurrencyCode, selected: boolean): Promise<CurrencyCode[]> {
   return navigator.locks.request(KEY, async () => {
     const current = await readFavorites();
@@ -36,7 +47,11 @@ export function watchFavorites(listener: () => void): () => void {
     if (event.key === KEY || event.key === null) listener();
   };
   window.addEventListener('storage', onStorage);
-  return () => window.removeEventListener('storage', onStorage);
+  window.addEventListener(KEY, listener);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(KEY, listener);
+  };
 }
 export async function moveFavorite(
   source: CurrencyCode,

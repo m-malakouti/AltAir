@@ -3,9 +3,11 @@ import { shiftDate, tehranDate, type Match, type Team } from '@/features/scores/
 import { Icon } from './ui/Icon';
 import './live-scores.css';
 import { persianTeamName } from '@/features/scores/team-names';
+import { useFavoriteTeams } from '@/features/workspace/widget-preferences';
 import {
   fetchFeaturedScores,
   rankMatches,
+  selectFeaturedMatches,
   type FeaturedMatch,
 } from '@/features/scores/score-client';
 
@@ -36,6 +38,7 @@ function matchStatus(match: Match) {
   }).format(new Date(match.date));
 }
 export function LiveScores({ active = true }: { active?: boolean }) {
+  const favoriteTeams = useFavoriteTeams();
   const [day, setDay] = useState(tehranDate);
   const [liveOnly, setLiveOnly] = useState(false);
   const [tick, setTick] = useState(0);
@@ -92,7 +95,7 @@ export function LiveScores({ active = true }: { active?: boolean }) {
   const matches = (current?.matches ?? [])
     .filter((match) => !liveOnly || match.state === 'in')
     .sort(rankMatches);
-  const visibleMatches = expanded ? matches : matches.slice(0, 5);
+  const visibleMatches = selectFeaturedMatches(matches, favoriteTeams, expanded);
   const groups = new Map<string, FeaturedMatch[]>();
   for (const match of visibleMatches) {
     const group = groups.get(match.league) ?? [];

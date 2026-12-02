@@ -84,6 +84,11 @@ it('validates birthday, keeps choices on back navigation, submits only at review
     await submit();
     await submit();
     expect(save).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('نرخ');
+    await submit();
+    expect(host.textContent).toContain('تیم');
+    act(() => host.querySelector<HTMLInputElement>('.wizard-team-options input')!.click());
+    await submit();
     await submit();
     expect(host.querySelector('[role=alert]')!.textContent).toBe('ذخیره نشد');
     await submit();
@@ -92,6 +97,8 @@ it('validates birthday, keeps choices on back navigation, submits only at review
       profile: { birthDate: '2000-02-29' },
       interests: ['sports'],
       cards: { weather: false },
+      rates: ['USD'],
+      teams: ['Arsenal'],
     });
   } finally {
     act(() => root.unmount());

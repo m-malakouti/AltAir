@@ -1,5 +1,38 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchFeaturedScores, rankMatches, type FeaturedMatch } from './score-client';
+import {
+  fetchFeaturedScores,
+  rankMatches,
+  selectFeaturedMatches,
+  type FeaturedMatch,
+} from './score-client';
+
+it('adds favorite team games beyond the five featured games without duplicating them', () => {
+  const game: FeaturedMatch = {
+    id: '0',
+    date: '2026-12-02T12:00:00Z',
+    state: 'pre',
+    status: '',
+    clock: '',
+    league: 'لالیگا',
+    home: { name: 'Other', logo: null, score: null },
+    away: { name: 'Away', logo: null, score: null },
+  };
+  const matches = Array.from({ length: 7 }, (_, index) => ({
+    ...game,
+    id: String(index),
+    home: { ...game.home, name: index === 6 ? 'FC Barcelona' : 'Other' },
+  }));
+  expect(selectFeaturedMatches(matches, ['Barcelona'], false).map((match) => match.id)).toEqual([
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '6',
+  ]);
+  expect(selectFeaturedMatches(matches, [], false)).toHaveLength(5);
+  expect(selectFeaturedMatches(matches, ['Barcelona'], true)).toHaveLength(7);
+});
 afterEach(() => vi.unstubAllGlobals());
 describe('featured score requests', () => {
   it('uses single-day requests instead of the rejected date range', async () => {

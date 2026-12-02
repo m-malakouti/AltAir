@@ -11,6 +11,7 @@ import { currencies, currencyGroup } from '../currencies';
 import { CryptoPrices } from './CryptoPrices';
 import type { CurrencyCode } from '../currencies';
 import { DollarCard } from './DollarCard';
+import { SelectedNavasanRates } from './SelectedNavasanRates';
 
 export function CurrencyBoard() {
   const [selected, setSelected] = useState<CurrencyCode[]>(['USD']);
@@ -185,6 +186,7 @@ export function CurrencyBoard() {
         </section>
       ))}
       <CryptoPrices />
+      <SelectedNavasanRates />
       {ready && selected.length === 0 && (
         <p className="helper-text">با + ارز، طلا یا سکهٔ دلخواهت را انتخاب کن.</p>
       )}

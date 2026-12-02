@@ -7,7 +7,12 @@ import {
   type GoogleDetails,
 } from '../google-details';
 import { RegistrationWizard } from './RegistrationWizard';
-import { savePersonalization } from '@/features/workspace/personalization-store';
+import {
+  readPersonalization,
+  savePersonalization,
+} from '@/features/workspace/personalization-store';
+import { saveFavorites } from '@/lib/browser/currency-favorites';
+import { saveFavoriteTeams, saveExtraRates } from '@/features/workspace/widget-preferences';
 export function GoogleAccountProfile({ user }: { user: GoogleProfile }) {
   const [details, setDetails] = useState<GoogleDetails | null>(null);
   const [editing, setEditing] = useState(false);
@@ -17,11 +22,11 @@ export function GoogleAccountProfile({ user }: { user: GoogleProfile }) {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     let alive = true;
-    void readGoogleDetails(user.sub)
-      .then((saved) => {
+    void Promise.all([readGoogleDetails(user.sub), readPersonalization()])
+      .then(([saved, personalization]) => {
         if (alive) {
           setDetails(saved);
-          setEditing(!saved);
+          setEditing(!personalization.accounts['google:' + user.sub]?.completed);
           setError('');
         }
       })
@@ -57,6 +62,7 @@ export function GoogleAccountProfile({ user }: { user: GoogleProfile }) {
         </>
       ) : editing ? (
         <RegistrationWizard
+          personalizationOnly
           accountKey={'google:' + user.sub}
           verifiedName={user.name}
           initialProfile={{
@@ -65,11 +71,14 @@ export function GoogleAccountProfile({ user }: { user: GoogleProfile }) {
             birthDate: details?.birthDate ?? '',
             gender: details?.gender ?? 'undisclosed',
           }}
-          onComplete={async ({ profile, interests, cards }) => {
+          onComplete={async ({ profile, interests, cards, rates, teams, extraRates }) => {
             const next = { birthDate: profile.birthDate, gender: profile.gender };
-            await saveGoogleDetails(user.sub, next);
+            if (next.birthDate) await saveGoogleDetails(user.sub, next);
+            await saveFavorites(rates);
+            await saveFavoriteTeams(teams);
+            await saveExtraRates(extraRates);
             await savePersonalization('google:' + user.sub, interests, cards);
-            setDetails(next);
+            setDetails(next.birthDate ? next : null);
             setEditing(false);
             setNotice('مشخصات و کارت‌های میزکارت ذخیره شدند.');
           }}

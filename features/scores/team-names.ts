@@ -156,6 +156,10 @@ const names = new Map(
     aliases.split('|').map((alias) => [normalize(alias), persian] as const),
   ),
 );
+export const favoriteTeamCatalog = teams.map(([aliases, name]) => ({
+  id: aliases.split('|')[0]!,
+  name,
+}));
 
 export function persianTeamName(name: string): string {
   return names.get(normalize(name)) ?? name;
